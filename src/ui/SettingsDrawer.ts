@@ -243,6 +243,7 @@ export class SettingsDrawer {
       { id: 'announcer', label: '📣 Announcer (Event Besar)' },
       { id: 'pak_tua', label: '👴 Pak Tua (AFK / Sindiran)' },
       { id: 'bocil', label: '🧒 Bocil (Komedi)' },
+      { id: 'viewer', label: '💬 Penonton (Baca Komentar LIVE)' },
     ] as const;
     const voiceOptions = [
       `<option value="">Otomatis (Prioritas Bahasa Indonesia id-ID)</option>`,
@@ -341,7 +342,7 @@ export class SettingsDrawer {
           ${
             this.settings.tts.mode === 'browser'
               ? `
-            <p class="field-hint full-span">Gratis tanpa API key. Emosi menyesuaikan dialog; karakter mempertahankan profil suara masing-masing. Pilihan suara mengikuti suara yang tersedia di Windows / Chrome.</p>
+            <p class="field-hint full-span">Gratis tanpa API key. Emosi menyesuaikan dialog; karakter mempertahankan profil suara masing-masing. Profil Penonton dipakai untuk membacakan komentar LIVE sebelum Akamsi menjawab.</p>
             ${profileMeta.map(({ id, label }) => `
               <label class="field full-span">
                 <span>${label}</span>
@@ -872,6 +873,7 @@ export class SettingsDrawer {
                 announcer: { ...def.tts.profiles.announcer, ...(parsed.tts?.profiles?.announcer || {}) },
                 pak_tua: { ...def.tts.profiles.pak_tua, ...(parsed.tts?.profiles?.pak_tua || {}) },
                 bocil: { ...def.tts.profiles.bocil, ...(parsed.tts?.profiles?.bocil || {}) },
+                viewer: { ...def.tts.profiles.viewer, ...(parsed.tts?.profiles?.viewer || {}) },
               },
             },
             ws: { ...def.ws, ...(parsed.ws || {}) },
