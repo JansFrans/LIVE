@@ -183,7 +183,6 @@ export class TikTokWSConnector {
         this.onEvent({
           type: 'like',
           username,
-          nickname,
           likeCount: readPositiveNumber(data.likeCount, data.count),
           avatarUrl,
         });
