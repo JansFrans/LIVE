@@ -244,11 +244,11 @@ export function matchTrollRule(
       return giftKeys.some((key) => lowerGift.includes(key) || key.includes(lowerGift));
     })
     .sort((a, b) => {
-      const coinDifference = b.minCoins - a.minCoins;
-      if (coinDifference !== 0) return coinDifference;
-      // A specifically selected gift wins over a general coin rule at the same threshold.
-      if (a.triggerMode === b.triggerMode) return 0;
-      return a.triggerMode === 'gift' ? -1 : 1;
+      // A matching named gift takes priority over a generic coin-threshold rule.
+      if (a.triggerMode !== b.triggerMode) {
+        return a.triggerMode === 'gift' ? -1 : 1;
+      }
+      return b.minCoins - a.minCoins;
     });
 
   return rules[0];
