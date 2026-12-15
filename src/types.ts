@@ -54,6 +54,7 @@ export interface FishItem {
   emoji: string;
   rarity: FishRarity;
   color: string;
+  kind?: 'fish' | 'mystery';
 }
 
 export interface DropRates {
@@ -96,7 +97,7 @@ export interface WebSocketSettings {
   autoConnect: boolean;
 }
 
-export type TrollType = 'meteor' | 'wave' | 'lightning' | 'ufo' | 'shark_frenzy' | 'tornado';
+export type TrollType = 'meteor' | 'wave' | 'lightning' | 'ufo' | 'shark_frenzy' | 'tornado' | 'mutation' | 'akamsi_prank' | 'dock_trap' | 'zombie_fish';
 
 export interface TrollRule {
   id: TrollType;
@@ -117,6 +118,8 @@ export interface LuckSettings {
   tornadoDiamondThreshold: number;
   trollRules: TrollRule[];
   fishPool: Record<FishRarity, FishItem[]>;
+  mysteryChancePercent: number;
+  mysteryPool: FishItem[];
 }
 
 export interface RhythmSettings {
