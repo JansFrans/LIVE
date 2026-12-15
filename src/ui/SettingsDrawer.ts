@@ -358,6 +358,7 @@ export class SettingsDrawer {
             </label>
             <div class="btn-row">
               <button id="btn-tts-preview" class="btn btn-secondary">🔊 Preview Akamsi</button>
+              <button id="btn-tts-preview-viewer" class="btn btn-secondary">💬 Preview Suara Penonton</button>
               <button id="btn-tts-refresh-voices" class="btn btn-secondary">↻ Muat Ulang Suara</button>
             </div>
           `
@@ -487,6 +488,15 @@ export class SettingsDrawer {
         character: 'akamsi',
         emotion: 'mischievous',
         priority: 'high',
+      });
+    });
+
+    document.getElementById('btn-tts-preview-viewer')?.addEventListener('click', () => {
+      void this.engine.tts.speak('Halo, ini suara pembaca komentar penonton.', {
+        character: 'viewer',
+        emotion: 'neutral',
+        priority: 'high',
+        preserveText: true,
       });
     });
     document.getElementById('btn-tts-refresh-voices')?.addEventListener('click', async () => {
