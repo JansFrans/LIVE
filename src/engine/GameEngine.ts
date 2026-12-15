@@ -503,11 +503,14 @@ export class GameEngine {
           this.hud.setAfkCountdown(null);
 
           const kind = player.chaosKind;
+          // The scene renders at most 10 queue avatars; choose abduction victims only
+          // from visible viewers so nobody disappears without an animation.
+          const visibleOtherIds = this.playerQueue.slice(1, 10).map((p) => p.id);
           const otherIds = this.playerQueue.slice(1).map((p) => p.id);
           let targetIds = otherIds;
 
           if (kind === 'ufo' || kind === 'shark_frenzy') {
-            targetIds = this.pickRandomViewerIds(otherIds, 3);
+            targetIds = this.pickRandomViewerIds(visibleOtherIds, 3);
           }
 
           if (kind === 'tornado') {
