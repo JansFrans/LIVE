@@ -1448,6 +1448,217 @@ export class MancingScene {
 
   // =====================================================================
   // EXTRA TROLL EFFECTS: METEOR, LIGHTNING, UFO ABDUCTION, SHARK FRENZY
+  // =====================================================================
+  // COMEDY TROLLS: MUTATION, AKAMSI PRANK, DOCK TRAP, ZOMBIE FISH
+  // =====================================================================
+
+  public async playMutationChaos(vipId: string, targetIds: string[]): Promise<void> {
+    this.flashScene(0xa3e635, 8, 0.55);
+    this.shakeCamera(0.18, 0.7);
+    this.akamsi.shakeHead();
+
+    const targets = targetIds
+      .map((id) => this.viewers.get(id))
+      .filter((char): char is ViewerCharacter => Boolean(char));
+
+    await Promise.all(targets.map((char, index) => new Promise<void>((resolve) => {
+      char.motionState = 'panic';
+      const rotation = char.rig.root.rotation.clone();
+      gsap.to(char.rig.root.scale, {
+        x: index % 2 === 0 ? 1.5 : 0.62,
+        y: index % 2 === 0 ? 0.62 : 1.55,
+        z: 1.35,
+        duration: this.dur(0.22),
+        yoyo: true,
+        repeat: 3,
+        ease: 'back.inOut(1.5)',
+        onComplete: () => {
+          char.rig.root.scale.set(1, 1, 1);
+          char.rig.root.rotation.copy(rotation);
+          char.motionState = 'idle';
+          resolve();
+        },
+      });
+      gsap.to(char.rig.root.rotation, {
+        z: rotation.z + (index % 2 === 0 ? Math.PI * 2 : -Math.PI * 2),
+        duration: this.dur(1.05),
+        ease: 'power2.inOut',
+      });
+      this.spawnColoredBurst(char.rig.root.position.clone().add(new THREE.Vector3(0, 1.8, 0)), [0x84cc16, 0xa3e635, 0xfacc15], 12);
+    })));
+
+    await this.playVipCutEffect(vipId);
+  }
+
+  public async playAkamsiPrankChaos(vipId: string): Promise<void> {
+    this.flashScene(0xf472b6, 7, 0.5);
+    this.shakeCamera(0.14, 0.55);
+    this.akamsi.shakeHead();
+
+    const root = this.akamsi.rig.root;
+    const startPosition = root.position.clone();
+    const startRotation = root.rotation.clone();
+    this.akamsi.cheerJump(1.1);
+
+    await new Promise<void>((resolve) => {
+      const timeline = gsap.timeline({ onComplete: resolve });
+      timeline
+        .to(root.rotation, { z: 1.05, x: 0.3, duration: this.dur(0.22), ease: 'power2.in' })
+        .to(root.position, { y: startPosition.y + 0.7, duration: this.dur(0.18), yoyo: true, repeat: 1, ease: 'power2.out' }, '<')
+        .to(root.rotation, { z: -0.95, x: -0.2, duration: this.dur(0.24), ease: 'power2.inOut' })
+        .to(root.rotation, { z: 0, x: 0, duration: this.dur(0.24), ease: 'elastic.out(1, 0.5)' });
+    });
+
+    root.position.copy(startPosition);
+    root.rotation.copy(startRotation);
+    this.spawnColoredBurst(new THREE.Vector3(0, 2.8, -0.2), [0xf472b6, 0xfacc15, 0xffffff], 28);
+    await this.playVipCutEffect(vipId);
+  }
+
+  public async playDockTrapChaos(vipId: string, targetIds: string[]): Promise<void> {
+    this.flashScene(0xf59e0b, 7, 0.55);
+    this.shakeCamera(0.2, 0.65);
+    const targets = targetIds
+      .map((id) => this.viewers.get(id))
+      .filter((char): char is ViewerCharacter => Boolean(char));
+
+    await Promise.all(targets.map((char, index) => new Promise<void>((resolve) => {
+      const trap = new THREE.Group();
+      const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.82 });
+      const iron = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.35 });
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), wood);
+      roof.position.y = 0.92;
+      trap.add(roof);
+      for (const x of [-0.42, 0.42]) {
+        for (const z of [-0.42, 0.42]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), wood);
+          post.position.set(x, 0.43, z);
+          trap.add(post);
+        }
+      }
+      for (const y of [0.2, 0.62]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.06), iron);
+        bar.position.set(0, y, 0.45);
+        trap.add(bar);
+      }
+      const start = char.rig.root.position.clone();
+      trap.position.set(start.x, 4.2, start.z);
+      this.scene.add(trap);
+      char.motionState = 'panic';
+
+      gsap.to(trap.position, {
+        y: 0.62,
+        duration: this.dur(0.38 + index * 0.05),
+        ease: 'bounce.out',
+        onComplete: () => {
+          this.shakeCamera(0.12, 0.24);
+          this.spawnSplash(start.x, start.z, 10);
+          gsap.to(char.rig.root.position, {
+            y: start.y + 1.15,
+            duration: this.dur(0.22),
+            yoyo: true,
+            repeat: 1,
+            ease: 'power2.out',
+          });
+          gsap.to(trap.position, {
+            y: 3.8,
+            delay: this.dur(0.45),
+            duration: this.dur(0.35),
+            ease: 'power2.in',
+            onComplete: () => {
+              this.scene.remove(trap);
+              trap.traverse((object) => {
+                if (object instanceof THREE.Mesh) {
+                  object.geometry.dispose();
+                  const materials = Array.isArray(object.material) ? object.material : [object.material];
+                  materials.forEach((material) => material.dispose());
+                }
+              });
+              char.motionState = 'idle';
+              char.rig.root.position.copy(start);
+              resolve();
+            },
+          });
+        },
+      });
+    })));
+
+    await this.playVipCutEffect(vipId);
+  }
+
+  public async playZombieFishChaos(vipId: string, targetIds: string[]): Promise<void> {
+    this.flashScene(0x84cc16, 8, 0.7);
+    this.shakeCamera(0.2, 0.7);
+    this.akamsi.pointToSea(1.2);
+
+    const zombie = createFish3DModel({
+      id: 'zombie_lele_live',
+      name: 'Zombie Lele',
+      emoji: '🧟',
+      rarity: 'secret',
+      color: '#84cc16',
+    });
+    zombie.scale.multiplyScalar(3.2);
+    zombie.position.set(-5.2, 1.0, -2.2);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    for (const x of [-0.24, 0.24]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.08), eyeMat);
+      eye.position.set(x, 0.18, 0.72);
+      zombie.add(eye);
+    }
+    this.scene.add(zombie);
+
+    const targets = targetIds
+      .map((id) => this.viewers.get(id))
+      .filter((char): char is ViewerCharacter => Boolean(char));
+    const startled = new Set<string>();
+
+    await new Promise<void>((resolve) => {
+      gsap.to(zombie.position, {
+        x: 5.2,
+        z: 2.4,
+        duration: this.dur(1.8),
+        ease: 'power1.inOut',
+        onUpdate: () => {
+          zombie.rotation.y += 0.1;
+          for (const char of targets) {
+            if (startled.has(char.id)) continue;
+            const distance = zombie.position.distanceTo(char.rig.root.position);
+            if (distance < 1.8) {
+              startled.add(char.id);
+              char.motionState = 'panic';
+              this.spawnColoredBurst(char.rig.root.position.clone().add(new THREE.Vector3(0, 1.1, 0)), [0x84cc16, 0x22c55e, 0xef4444], 16);
+              gsap.to(char.rig.root.position, {
+                y: 2.1,
+                duration: this.dur(0.24),
+                yoyo: true,
+                repeat: 1,
+                onComplete: () => {
+                  char.motionState = 'idle';
+                },
+              });
+              gsap.to(char.rig.root.rotation, {
+                y: Math.PI * 2,
+                duration: this.dur(0.6),
+              });
+            }
+          }
+        },
+        onComplete: resolve,
+      });
+    });
+
+    this.scene.remove(zombie);
+    zombie.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => material.dispose());
+      }
+    });
+    await this.playVipCutEffect(vipId);
+  }
+
   private createGiantSharkMesh(): { group: THREE.Group; jawPivot: THREE.Group } {
     const group = new THREE.Group();
     const skinMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4 });
