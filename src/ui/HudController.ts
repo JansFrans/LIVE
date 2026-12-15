@@ -289,6 +289,10 @@ export class HudController {
       ufo: { emoji: '🛸', name: 'Penculikan UFO', headline: 'DICULIK ALIEN!' },
       shark_frenzy: { emoji: '🦈', name: 'Pesta Hiu Lapar', headline: 'PESTA HIU!' },
       tornado: { emoji: '🌪️', name: 'Tornado Sultan', headline: 'TORNADO!' },
+      mutation: { emoji: '🧬', name: 'Kutukan Mutasi', headline: 'MUTASI!' },
+      akamsi_prank: { emoji: '🤡', name: 'Akamsi Kena Prank', headline: 'KENA PRANK!' },
+      dock_trap: { emoji: '🪤', name: 'Jebakan Dermaga', headline: 'TERJEBAK!' },
+      zombie_fish: { emoji: '🧟', name: 'Invasi Ikan Zombie', headline: 'IKAN ZOMBIE!' },
     };
     const stamp = trollStamp[kind];
 
