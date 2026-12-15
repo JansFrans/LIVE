@@ -247,6 +247,7 @@ export function matchTrollRule(
       const coinDifference = b.minCoins - a.minCoins;
       if (coinDifference !== 0) return coinDifference;
       // A specifically selected gift wins over a general coin rule at the same threshold.
+      if (a.triggerMode === b.triggerMode) return 0;
       return a.triggerMode === 'gift' ? -1 : 1;
     });
 
