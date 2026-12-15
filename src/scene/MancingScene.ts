@@ -699,7 +699,11 @@ export class MancingScene {
 
     this.spawnSplash(this.bobberHomePos.x, this.bobberHomePos.z, 26);
 
-    if (fish.rarity === 'secret') {
+    if (fish.kind === 'mystery') {
+      this.flashScene(0xfbbf24, 7, 0.65);
+      this.shakeCamera(0.14, 0.4);
+      this.spawnColoredBurst(new THREE.Vector3(-0.1, 1.5, 1.9), [0xfacc15, 0xf97316, 0x38bdf8], 30);
+    } else if (fish.rarity === 'secret') {
       this.flashScene(0xc084fc, 8, 0.7);
       this.shakeCamera(0.22, 0.55);
       this.akamsi.cheerJump(1.8);
