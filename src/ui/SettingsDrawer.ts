@@ -1086,7 +1086,25 @@ export class SettingsDrawer {
               },
             },
             ws: { ...def.ws, ...(parsed.ws || {}) },
-            luck: { ...def.luck, ...(parsed.luck || {}) },
+            luck: {
+              ...def.luck,
+              ...(parsed.luck || {}),
+              rates: { ...def.luck.rates, ...(parsed.luck?.rates || {}) },
+              trollRules: Array.isArray(parsed.luck?.trollRules) && parsed.luck.trollRules.length
+                ? def.luck.trollRules.map((defaultRule) => {
+                    const savedRule = parsed.luck.trollRules.find((rule: { id: string }) => rule.id === defaultRule.id);
+                    return savedRule ? { ...defaultRule, ...savedRule } : defaultRule;
+                  })
+                : def.luck.trollRules,
+              fishPool: {
+                zonk: this.mergeImportedFishPool(parsed.luck?.fishPool?.zonk, def.luck.fishPool.zonk, 'zonk'),
+                common: this.mergeImportedFishPool(parsed.luck?.fishPool?.common, def.luck.fishPool.common, 'common'),
+                rare: this.mergeImportedFishPool(parsed.luck?.fishPool?.rare, def.luck.fishPool.rare, 'rare'),
+                secret: this.mergeImportedFishPool(parsed.luck?.fishPool?.secret, def.luck.fishPool.secret, 'secret'),
+              },
+              mysteryChancePercent: Math.min(50, Math.max(0, Number(parsed.luck?.mysteryChancePercent ?? def.luck.mysteryChancePercent))),
+              mysteryPool: this.mergeImportedMysteryPool(parsed.luck?.mysteryPool, def.luck.mysteryPool),
+            },
             rhythm: { ...def.rhythm, ...(parsed.rhythm || {}) },
           };
           this.persist();
@@ -1155,6 +1173,22 @@ export class SettingsDrawer {
         </div>
       </div>
     `;
+  }
+
+  private mergeImportedFishPool(saved: unknown, defaults: FishItem[], rarity: FishRarity): FishItem[] {
+    const valid = Array.isArray(saved)
+      ? (saved as FishItem[]).filter((item) => item && item.rarity === rarity && typeof item.id === 'string')
+      : [];
+    const savedIds = new Set(valid.map((item) => item.id));
+    return [...valid, ...defaults.filter((item) => !savedIds.has(item.id))];
+  }
+
+  private mergeImportedMysteryPool(saved: unknown, defaults: FishItem[]): FishItem[] {
+    const valid = Array.isArray(saved)
+      ? (saved as FishItem[]).filter((item) => item && item.kind === 'mystery' && typeof item.id === 'string')
+      : [];
+    const savedIds = new Set(valid.map((item) => item.id));
+    return [...valid, ...defaults.filter((item) => !savedIds.has(item.id))];
   }
 
   private esc(val: string): string {
