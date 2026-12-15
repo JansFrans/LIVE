@@ -799,15 +799,6 @@ export class SettingsDrawer {
       });
     });
 
-    this.drawerBodyEl.querySelectorAll<HTMLSelectElement>('.troll-trigger-mode').forEach((select) => {
-      select.addEventListener('change', () => {
-        const rule = this.settings.luck.trollRules.find((item) => item.id === select.dataset.trollId);
-        if (!rule) return;
-        rule.triggerMode = select.value === 'gift' ? 'gift' : 'coins';
-        this.persist();
-      });
-    });
-
     this.drawerBodyEl.querySelectorAll<HTMLInputElement>('.troll-min-coins').forEach((input) => {
       input.addEventListener('change', () => {
         const rule = this.settings.luck.trollRules.find((item) => item.id === input.dataset.trollId);
