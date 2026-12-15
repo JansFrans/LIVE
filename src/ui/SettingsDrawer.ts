@@ -238,6 +238,12 @@ export class SettingsDrawer {
   // =========================================================================
   private renderConnectionsTab(): void {
     const voices = this.engine.tts.getAvailableVoices();
+    const profileMeta = [
+      { id: 'akamsi', label: '🎣 Akamsi (Host)' },
+      { id: 'announcer', label: '📣 Announcer (Event Besar)' },
+      { id: 'pak_tua', label: '👴 Pak Tua (AFK / Sindiran)' },
+      { id: 'bocil', label: '🧒 Bocil (Komedi)' },
+    ] as const;
     const voiceOptions = [
       `<option value="">Otomatis (Prioritas Bahasa Indonesia id-ID)</option>`,
       ...voices.map(
@@ -335,10 +341,24 @@ export class SettingsDrawer {
           ${
             this.settings.tts.mode === 'browser'
               ? `
+            <p class="field-hint full-span">Gratis tanpa API key. Emosi menyesuaikan dialog; karakter mempertahankan profil suara masing-masing. Pilihan suara mengikuti suara yang tersedia di Windows / Chrome.</p>
+            ${profileMeta.map(({ id, label }) => `
+              <label class="field full-span">
+                <span>${label}</span>
+                <select class="tts-profile-voice" data-character="${id}">
+                  <option value="">Otomatis (suara Indonesia jika tersedia)</option>
+                  ${voices.map((v) => `<option value="${this.esc(v.name)}" ${this.settings.tts.profiles?.[id]?.voiceName === v.name ? 'selected' : ''}>${this.esc(v.name)} (${this.esc(v.lang)})</option>`).join('')}
+                </select>
+              </label>
+            `).join('')}
             <label class="field full-span">
-              <span>Pilih Suara Browser</span>
+              <span>Suara Akamsi (pengaturan lama)</span>
               <select id="tts-voice">${voiceOptions}</select>
             </label>
+            <div class="btn-row">
+              <button id="btn-tts-preview" class="btn btn-secondary">🔊 Preview Akamsi</button>
+              <button id="btn-tts-refresh-voices" class="btn btn-secondary">↻ Muat Ulang Suara</button>
+            </div>
           `
               : `
             <label class="field full-span">
@@ -450,8 +470,33 @@ export class SettingsDrawer {
     });
     document.getElementById('tts-voice')?.addEventListener('change', (e) => {
       this.settings.tts.voiceName = (e.target as HTMLSelectElement).value;
+      this.settings.tts.profiles.akamsi.voiceName = this.settings.tts.voiceName;
       this.persist();
     });
+    this.drawerBodyEl.querySelectorAll<HTMLSelectElement>('.tts-profile-voice').forEach((select) => {
+      select.addEventListener('change', () => {
+        const character = select.dataset.character as keyof AppSettings['tts']['profiles'];
+        this.settings.tts.profiles[character].voiceName = select.value;
+        if (character === 'akamsi') this.settings.tts.voiceName = select.value;
+        this.persist();
+      });
+    });
+    document.getElementById('btn-tts-preview')?.addEventListener('click', () => {
+      void this.engine.tts.speak('Waduh bos! Kalau mancing jangan cuma modal gaya. Wkwkwk!', {
+        character: 'akamsi',
+        emotion: 'mischievous',
+        priority: 'high',
+      });
+    });
+    document.getElementById('btn-tts-refresh-voices')?.addEventListener('click', async () => {
+      await this.engine.tts.loadAvailableVoices();
+      this.render();
+    });
+    if (voices.length === 0) {
+      void this.engine.tts.loadAvailableVoices().then((loaded) => {
+        if (loaded.length > 0 && this.activeTab === 'connections') this.render();
+      });
+    }
     document.getElementById('tts-endpoint')?.addEventListener('input', (e) => {
       this.settings.tts.customEndpoint = (e.target as HTMLInputElement).value;
       this.persist();
