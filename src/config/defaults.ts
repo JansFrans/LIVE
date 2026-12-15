@@ -162,6 +162,19 @@ export const DEFAULT_FISH_POOL: Record<FishRarity, FishItem[]> = {
   ],
 };
 
+export const DEFAULT_MYSTERY_POOL: FishItem[] = [
+  { id: 'mystery_treasure', name: 'Peti Harta Karun Misterius', emoji: '🧰', rarity: 'rare', color: '#f59e0b', kind: 'mystery' },
+  { id: 'mystery_bomb', name: 'Bom Laut Berdetak', emoji: '💣', rarity: 'common', color: '#64748b', kind: 'mystery' },
+  { id: 'mystery_message', name: 'Botol Pesan dari Masa Depan', emoji: '🍾', rarity: 'common', color: '#38bdf8', kind: 'mystery' },
+  { id: 'mystery_golden_key', name: 'Kunci Emas Dasar Laut', emoji: '🗝️', rarity: 'rare', color: '#eab308', kind: 'mystery' },
+  { id: 'mystery_rubber_duck', name: 'Bebek Karet Sultan', emoji: '🦆', rarity: 'common', color: '#facc15', kind: 'mystery' },
+  { id: 'mystery_cursed_doll', name: 'Boneka Kutukan Nelayan', emoji: '🪆', rarity: 'rare', color: '#a855f7', kind: 'mystery' },
+  { id: 'mystery_golden_crown', name: 'Mahkota Raja Laut', emoji: '👑', rarity: 'secret', color: '#fbbf24', kind: 'mystery' },
+  { id: 'mystery_alien_egg', name: 'Telur Alien Menetas', emoji: '🛸', rarity: 'secret', color: '#4ade80', kind: 'mystery' },
+  { id: 'mystery_ancient_map', name: 'Peta Harta Karun Kuno', emoji: '🗺️', rarity: 'rare', color: '#a16207', kind: 'mystery' },
+  { id: 'mystery_coconut', name: 'Kelapa Berisi Air Laut', emoji: '🥥', rarity: 'common', color: '#a16207', kind: 'mystery' },
+];
+
 export const DEFAULT_TROLL_RULES: TrollRule[] = [
   {
     id: 'meteor',
@@ -222,6 +235,46 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     triggerMode: 'coins',
     minCoins: 250,
     keywords: 'tornado, badai, singa, lion, universe',
+  },
+  {
+    id: 'mutation',
+    name: 'Kutukan Mutasi Penonton',
+    emoji: '🧬',
+    description: 'Penonton berubah bentuk, membesar, mengecil, dan berputar seperti karakter bug!',
+    enabled: true,
+    triggerMode: 'coins',
+    minCoins: 180,
+    keywords: 'mutation, mutate, mutasi, alien',
+  },
+  {
+    id: 'akamsi_prank',
+    name: 'Akamsi Kena Prank',
+    emoji: '🤡',
+    description: 'Akamsi salah tingkah, oleng, dan pura-pura pingsan di dermaga!',
+    enabled: true,
+    triggerMode: 'coins',
+    minCoins: 30,
+    keywords: 'prank, clown, badut, akamsi',
+  },
+  {
+    id: 'dock_trap',
+    name: 'Jebakan Peti Dermaga',
+    emoji: '🪤',
+    description: 'Peti jebakan jatuh di sekitar penonton dan membuat mereka terpental!',
+    enabled: true,
+    triggerMode: 'coins',
+    minCoins: 100,
+    keywords: 'trap, jebakan, peti, box',
+  },
+  {
+    id: 'zombie_fish',
+    name: 'Invasi Ikan Zombie',
+    emoji: '🧟',
+    description: 'Ikan zombie raksasa menerobos dermaga dan mengejar antrean!',
+    enabled: true,
+    triggerMode: 'coins',
+    minCoins: 140,
+    keywords: 'zombie, undead, ikan zombie, monster',
   },
 ];
 
@@ -299,6 +352,8 @@ export function createDefaultSettings(): AppSettings {
       tornadoDiamondThreshold: 200,
       trollRules: structuredClone(DEFAULT_TROLL_RULES),
       fishPool: structuredClone(DEFAULT_FISH_POOL),
+      mysteryChancePercent: 12,
+      mysteryPool: structuredClone(DEFAULT_MYSTERY_POOL),
     },
     rhythm: {
       absurdityLevel: 2,
@@ -347,6 +402,23 @@ function mergeFishPool(
   ];
 }
 
+function mergeMysteryPool(savedItems: unknown, defaultItems: FishItem[]): FishItem[] {
+  if (!Array.isArray(savedItems) || savedItems.length === 0) return defaultItems;
+  const validSaved = savedItems.filter(
+    (item): item is FishItem =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      typeof (item as FishItem).id === 'string' &&
+      typeof (item as FishItem).name === 'string' &&
+      (item as FishItem).kind === 'mystery'
+  );
+  const savedIds = new Set(validSaved.map((item) => item.id));
+  return [
+    ...validSaved,
+    ...defaultItems.filter((item) => !savedIds.has(item.id)),
+  ];
+}
+
 export function loadSettings(): AppSettings {
   const def = createDefaultSettings();
   try {
@@ -383,6 +455,8 @@ export function loadSettings(): AppSettings {
           rare: mergeFishPool('rare', parsed.luck?.fishPool?.rare, def.luck.fishPool.rare),
           secret: mergeFishPool('secret', parsed.luck?.fishPool?.secret, def.luck.fishPool.secret),
         },
+        mysteryChancePercent: Math.min(50, Math.max(0, Number(parsed.luck?.mysteryChancePercent ?? def.luck.mysteryChancePercent))),
+        mysteryPool: mergeMysteryPool(parsed.luck?.mysteryPool, def.luck.mysteryPool),
       },
       rhythm: { ...def.rhythm, ...(parsed.rhythm || {}) },
     };
@@ -444,6 +518,12 @@ export function rollFishingResult(
   hasBigVipBoost: boolean,
   hasSmallVipBoost = false
 ): FishItem {
+  const mysteryPool = settings.luck.mysteryPool || DEFAULT_MYSTERY_POOL;
+  const mysteryChance = Math.min(50, Math.max(0, Number(settings.luck.mysteryChancePercent) || 0));
+  if (mysteryPool.length > 0 && Math.random() * 100 < mysteryChance) {
+    return mysteryPool[Math.floor(Math.random() * mysteryPool.length)];
+  }
+
   const base = normalizeRates(settings.luck.rates);
   let { zonk, common, rare, secret } = base;
 
