@@ -497,7 +497,7 @@ export class GameEngine {
               ? this.scene.playTornadoChaos(player.id, tossedIds)
               : this.scene.playWaveTrollChaos(player.id, tossedIds);
 
-          await Promise.all([animPromise, this.tts.speak(chaosRes.tts_voice_line)]);
+          await Promise.all([animPromise, this.tts.speak(chaosRes.tts_voice_line, { character: 'announcer', emotion: 'excited', priority: 'critical' })]);
           this.hud.hideCatchCelebration();
           this.refreshHud();
         } else if (player.isVip) {
@@ -512,7 +512,7 @@ export class GameEngine {
             isBigVip: player.isBigVip,
           });
           this.hud.showSpeechBubble(res.speech_bubble);
-          await this.tts.speak(res.tts_voice_line);
+          await this.tts.speak(res.tts_voice_line, { character: 'akamsi', emotion: 'excited', priority: 'high' });
         } else if (player.comment && (this.playerQueue.length === 1 || player.comment.startsWith('__FORCE_SHARK__:'))) {
           const forceShark = player.comment.startsWith('__FORCE_SHARK__:');
           const cleanComment = player.comment.replace(/^__FORCE_SHARK__:/, '');
@@ -545,7 +545,7 @@ export class GameEngine {
             username: player.username,
           });
           this.hud.showSpeechBubble(askRes.speech_bubble);
-          void this.tts.speak(askRes.tts_voice_line);
+          void this.tts.speak(askRes.tts_voice_line, { character: 'akamsi', emotion: 'friendly', priority: 'normal', maxQueueAgeMs: 18000 });
 
           const outcome = await this.waitForGateAction(player.id);
           this.hud.setAfkCountdown(null);
@@ -578,7 +578,7 @@ export class GameEngine {
               rejectedToShark = true;
               await this.runSharkRejection(player, replyRes.tts_voice_line);
             } else {
-              await this.tts.speak(replyRes.tts_voice_line);
+              await this.tts.speak(replyRes.tts_voice_line, { character: 'akamsi', priority: 'normal', maxQueueAgeMs: 30000 });
             }
           } else {
             // AFK timeout or manual skip
@@ -589,7 +589,7 @@ export class GameEngine {
               username: player.username,
             });
             this.hud.showSpeechBubble(afkRes.speech_bubble);
-            await this.tts.speak(afkRes.tts_voice_line);
+            await this.tts.speak(afkRes.tts_voice_line, { character: 'pak_tua', emotion: 'dry', priority: 'low', maxQueueAgeMs: 20000 });
           }
         }
 
@@ -643,7 +643,7 @@ export class GameEngine {
         const reelPromise = this.scene.playReelAndReveal(activePlayer.id, fish);
         this.hud.showCatchCelebration(fish);
         this.hud.showSpeechBubble(catchRes.speech_bubble);
-        const speakPromise = this.tts.speak(catchRes.tts_voice_line);
+        const speakPromise = this.tts.speak(catchRes.tts_voice_line, { character: fish.rarity === 'secret' ? 'announcer' : 'akamsi', emotion: fish.rarity === 'secret' || fish.rarity === 'rare' ? 'excited' : 'neutral', priority: fish.rarity === 'secret' ? 'critical' : 'high' });
 
         if (fish.rarity === 'secret') {
           this.recordSecretCatch(fish.name, fish.emoji);
@@ -683,7 +683,7 @@ export class GameEngine {
     this.hud.showRejectionStamp(player.username);
     await Promise.all([
       this.scene.playSharkRejection(player.id),
-      this.tts.speak(voiceLine),
+      this.tts.speak(voiceLine, { character: 'akamsi', emotion: 'mischievous', priority: 'critical' }),
     ]);
     this.hud.hideCatchCelebration();
   }
