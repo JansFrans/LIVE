@@ -864,7 +864,16 @@ export class SettingsDrawer {
           const def = createDefaultSettings();
           this.settings = {
             llm: { ...def.llm, ...(parsed.llm || {}) },
-            tts: { ...def.tts, ...(parsed.tts || {}) },
+            tts: {
+              ...def.tts,
+              ...(parsed.tts || {}),
+              profiles: {
+                akamsi: { ...def.tts.profiles.akamsi, ...(parsed.tts?.profiles?.akamsi || {}) },
+                announcer: { ...def.tts.profiles.announcer, ...(parsed.tts?.profiles?.announcer || {}) },
+                pak_tua: { ...def.tts.profiles.pak_tua, ...(parsed.tts?.profiles?.pak_tua || {}) },
+                bocil: { ...def.tts.profiles.bocil, ...(parsed.tts?.profiles?.bocil || {}) },
+              },
+            },
             ws: { ...def.ws, ...(parsed.ws || {}) },
             luck: { ...def.luck, ...(parsed.luck || {}) },
             rhythm: { ...def.rhythm, ...(parsed.rhythm || {}) },
