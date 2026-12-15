@@ -1,0 +1,182 @@
+import * as THREE from 'three';
+import { FishItem } from '../types';
+
+export function createFish3DModel(fish: FishItem): THREE.Group {
+  const group = new THREE.Group();
+
+  if (fish.rarity === 'zonk') {
+    return createZonkModel(fish);
+  }
+
+  if (fish.id === 'secret_gurita' || /gurita/i.test(fish.name)) {
+    return createOctopusModel();
+  }
+
+  if (fish.id === 'secret_naga' || /naga/i.test(fish.name)) {
+    return createSeaDragonModel();
+  }
+
+  if (fish.id === 'secret_hiu' || /hiu/i.test(fish.name)) {
+    return createSharkModel();
+  }
+
+  // Standard or Rare blocky fish
+  const scale = fish.rarity === 'rare' ? 1.35 : 1.05;
+  const bodyColor = new THREE.Color(fish.color || '#60a5fa');
+  const bellyColor = bodyColor.clone().lerp(new THREE.Color('#f8fafc'), 0.45);
+
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyColor,
+    roughness: 0.35,
+    emissive: fish.rarity === 'rare' ? bodyColor : new THREE.Color(0x000000),
+    emissiveIntensity: fish.rarity === 'rare' ? 0.25 : 0,
+  });
+  const bellyMat = new THREE.MeshLambertMaterial({ color: bellyColor });
+  const finMat = new THREE.MeshLambertMaterial({
+    color: bodyColor.clone().multiplyScalar(0.75),
+  });
+  const eyeWhite = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const eyePupil = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.72), bodyMat);
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.66), bellyMat);
+  belly.position.y = -0.14;
+
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.26), finMat);
+  tail.position.z = -0.44;
+
+  const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.32), finMat);
+  dorsal.position.set(0, 0.24, -0.05);
+
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.1), eyeWhite);
+  eyeL.position.set(-0.16, 0.06, 0.2);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.16;
+
+  const pupilL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.05), eyePupil);
+  pupilL.position.set(-0.17, 0.06, 0.22);
+  const pupilR = pupilL.clone();
+  pupilR.position.x = 0.17;
+
+  group.add(body, belly, tail, dorsal, eyeL, eyeR, pupilL, pupilR);
+  group.scale.setScalar(scale);
+  return group;
+}
+
+function createSharkModel(): THREE.Group {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    emissive: 0x1e293b,
+    emissiveIntensity: 0.3,
+  });
+  const bellyMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 1.15), mat);
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.96), bellyMat);
+  belly.position.y = -0.16;
+  const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.38, 0.32), mat);
+  dorsal.position.set(0, 0.36, -0.05);
+  dorsal.rotation.x = -0.25;
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.34), mat);
+  tail.position.z = -0.7;
+
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.09), eyeMat);
+  eyeL.position.set(-0.21, 0.08, 0.34);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.21;
+
+  g.add(body, belly, dorsal, tail, eyeL, eyeR);
+  g.scale.setScalar(1.25);
+  return g;
+}
+
+function createOctopusModel(): THREE.Group {
+  const g = new THREE.Group();
+  const pinkMat = new THREE.MeshStandardMaterial({
+    color: 0xf472b6,
+    emissive: 0xbe185d,
+    emissiveIntensity: 0.25,
+  });
+  const eyeMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.54, 0.56), pinkMat);
+  head.position.y = 0.22;
+  g.add(head);
+
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * Math.PI * 2;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.38, 0.16), pinkMat);
+    leg.position.set(Math.cos(angle) * 0.22, -0.18, Math.sin(angle) * 0.22);
+    g.add(leg);
+  }
+
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.06), eyeMat);
+  eyeL.position.set(-0.14, 0.22, 0.28);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.14;
+  g.add(eyeL, eyeR);
+  return g;
+}
+
+function createSeaDragonModel(): THREE.Group {
+  const g = new THREE.Group();
+  const greenMat = new THREE.MeshStandardMaterial({
+    color: 0x22c55e,
+    emissive: 0x15803d,
+    emissiveIntensity: 0.35,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    emissive: 0xa16207,
+    emissiveIntensity: 0.4,
+  });
+
+  const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.5), greenMat);
+  seg1.position.z = 0.25;
+  const seg2 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.48), greenMat);
+  seg2.position.set(0, -0.05, -0.2);
+  const seg3 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.42), greenMat);
+  seg3.position.set(0, 0.05, -0.58);
+
+  const hornL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), goldMat);
+  hornL.position.set(-0.14, 0.32, 0.28);
+  hornL.rotation.z = 0.25;
+  const hornR = hornL.clone();
+  hornR.position.x = 0.14;
+  hornR.rotation.z = -0.25;
+
+  g.add(seg1, seg2, seg3, hornL, hornR);
+  g.scale.setScalar(1.25);
+  return g;
+}
+
+function createZonkModel(fish: FishItem): THREE.Group {
+  const g = new THREE.Group();
+  if (/sandal/i.test(fish.name)) {
+    const sole = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.08, 0.65),
+      new THREE.MeshLambertMaterial({ color: 0x38bdf8 })
+    );
+    const strap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.12, 0.18),
+      new THREE.MeshLambertMaterial({ color: 0xf8fafc })
+    );
+    strap.position.set(0, 0.08, 0.08);
+    g.add(sole, strap);
+  } else if (/kaleng/i.test(fish.name)) {
+    const can = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.18, 0.42, 10),
+      new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.7, metalness: 0.4 })
+    );
+    g.add(can);
+  } else {
+    const junk = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.32, 0.38),
+      new THREE.MeshLambertMaterial({ color: fish.color || '#65a30d' })
+    );
+    g.add(junk);
+  }
+  return g;
+}

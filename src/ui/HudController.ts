@@ -1,0 +1,403 @@
+import gsap from 'gsap';
+import { FishItem, SecretStats } from '../types';
+import { NameplateProjection } from '../scene/MancingScene';
+import { hashColorForName } from '../scene/textures';
+
+interface ConfettiPiece {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  w: number;
+  h: number;
+  rot: number;
+  vRot: number;
+  color: string;
+}
+
+export class HudController {
+  private queueCountEl = document.getElementById('hud-queue-count')!;
+  private boatCountEl = document.getElementById('hud-boat-count')!;
+  private secretTotalEl = document.getElementById('hud-secret-total')!;
+  private secretBreakdownEl = document.getElementById('hud-secret-breakdown')!;
+
+  private eventBannerEl = document.getElementById('event-banner')!;
+  private eventBannerIconEl = document.getElementById('event-banner-icon')!;
+  private eventBannerTextEl = document.getElementById('event-banner-text')!;
+
+  private bubbleWrapEl = document.getElementById('akamsi-bubble-wrap')!;
+  private bubbleTextEl = document.getElementById('akamsi-bubble-text')!;
+
+  private catchOverlayEl = document.getElementById('catch-overlay')!;
+  private catchBannerEl = document.getElementById('catch-banner')!;
+  private catchBannerTextEl = document.getElementById('catch-banner-text')!;
+  private catchFishPillEl = document.getElementById('catch-fish-pill')!;
+  private catchFishEmojiEl = document.getElementById('catch-fish-emoji')!;
+  private catchFishNameEl = document.getElementById('catch-fish-name')!;
+
+  private bottomQueuePillEl = document.getElementById('bottom-queue-pill')!;
+  private bottomQueueExtraEl = document.getElementById('bottom-queue-extra')!;
+
+  private afkTimerPillEl = document.getElementById('afk-timer-pill')!;
+  private afkSecondsEl = document.getElementById('afk-seconds')!;
+
+  private nameplatesLayer = document.getElementById('nameplates-layer')!;
+  private nameplateEls = new Map<string, HTMLDivElement>();
+
+  private confettiCanvas = document.getElementById('confetti-canvas') as HTMLCanvasElement;
+  private confettiCtx = this.confettiCanvas.getContext('2d')!;
+  private confettiPieces: ConfettiPiece[] = [];
+  private confettiActive = false;
+
+  private bannerTimer: number | null = null;
+  private bubbleTimer: number | null = null;
+
+  constructor() {
+    this.confettiCanvas.width = 1080;
+    this.confettiCanvas.height = 1920;
+    this.animateConfetti();
+  }
+
+  public updateCounters(queueTotal: number, visibleCount: number, boatCount: number, secrets: SecretStats): void {
+    this.queueCountEl.textContent = String(queueTotal);
+    this.boatCountEl.textContent = String(boatCount);
+    this.secretTotalEl.textContent = String(secrets.total);
+
+    const items = Object.values(secrets.byItem);
+    this.secretBreakdownEl.innerHTML = items
+      .map(
+        (item) =>
+          `<span class="secret-chip"><span>${item.emoji}</span><span>×${item.count}</span></span>`
+      )
+      .join('');
+
+    const extra = Math.max(0, queueTotal - Math.min(queueTotal, visibleCount));
+    if (queueTotal > 0) {
+      this.bottomQueueExtraEl.textContent = String(extra > 0 ? extra : queueTotal);
+      this.bottomQueuePillEl.classList.remove('hidden');
+    } else {
+      this.bottomQueuePillEl.classList.add('hidden');
+    }
+  }
+
+  public showEventBanner(
+    text: string,
+    variant: 'coffee' | 'vip' | 'big_vip' | 'shark' | 'tornado' | 'wave' = 'vip',
+    durationMs = 4800
+  ): void {
+    if (!text.trim()) return;
+    if (this.bannerTimer !== null) {
+      window.clearTimeout(this.bannerTimer);
+    }
+
+    this.eventBannerEl.classList.remove(
+      'hidden',
+      'banner--coffee',
+      'banner--vip',
+      'banner--big-vip',
+      'banner--shark',
+      'banner--tornado',
+      'banner--wave'
+    );
+    if (variant === 'coffee') {
+      this.eventBannerEl.classList.add('banner--coffee');
+      this.eventBannerIconEl.textContent = '☕';
+    } else if (variant === 'big_vip') {
+      this.eventBannerEl.classList.add('banner--big-vip');
+      this.eventBannerIconEl.textContent = '👑';
+    } else if (variant === 'shark') {
+      this.eventBannerEl.classList.add('banner--shark');
+      this.eventBannerIconEl.textContent = '🦈';
+    } else if (variant === 'tornado') {
+      this.eventBannerEl.classList.add('banner--tornado');
+      this.eventBannerIconEl.textContent = '🌪️';
+    } else if (variant === 'wave') {
+      this.eventBannerEl.classList.add('banner--wave');
+      this.eventBannerIconEl.textContent = '🌊';
+    } else {
+      this.eventBannerEl.classList.add('banner--vip');
+      this.eventBannerIconEl.textContent = '🌹';
+    }
+
+    this.eventBannerTextEl.textContent = text;
+    gsap.fromTo(
+      this.eventBannerEl,
+      { scale: 0.72, y: -16, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.36, ease: 'back.out(1.8)' }
+    );
+
+    this.bannerTimer = window.setTimeout(() => {
+      gsap.to(this.eventBannerEl, {
+        opacity: 0,
+        y: -10,
+        duration: 0.25,
+        onComplete: () => this.eventBannerEl.classList.add('hidden'),
+      });
+    }, durationMs);
+  }
+
+  public showSpeechBubble(text: string, autoHideMs = 0): void {
+    if (this.bubbleTimer !== null) {
+      window.clearTimeout(this.bubbleTimer);
+      this.bubbleTimer = null;
+    }
+
+    const clean = text.trim();
+    if (!clean) {
+      this.hideSpeechBubble();
+      return;
+    }
+
+    this.bubbleTextEl.textContent = clean;
+    this.bubbleTextEl.style.fontSize = clean.length > 52 ? '32px' : clean.length > 32 ? '36px' : '40px';
+    this.bubbleWrapEl.classList.remove('hidden');
+
+    gsap.killTweensOf(this.bubbleWrapEl);
+    gsap.fromTo(
+      this.bubbleWrapEl,
+      { scale: 0.3, opacity: 0 },
+      { scale: 1, opacity: 1, duration: 0.36, ease: 'back.out(1.8)' }
+    );
+
+    if (autoHideMs > 0) {
+      this.bubbleTimer = window.setTimeout(() => this.hideSpeechBubble(), autoHideMs);
+    }
+  }
+
+  public hideSpeechBubble(): void {
+    if (this.bubbleWrapEl.classList.contains('hidden')) return;
+    gsap.to(this.bubbleWrapEl, {
+      scale: 0.75,
+      opacity: 0,
+      duration: 0.2,
+      onComplete: () => this.bubbleWrapEl.classList.add('hidden'),
+    });
+  }
+
+  public showCatchCelebration(fish: FishItem): void {
+    this.catchOverlayEl.classList.remove(
+      'hidden',
+      'rarity--zonk',
+      'rarity--common',
+      'rarity--rare',
+      'rarity--secret',
+      'rarity--rejected',
+      'rarity--chaos'
+    );
+    this.catchOverlayEl.classList.add(`rarity--${fish.rarity}`);
+
+    this.catchFishEmojiEl.textContent = fish.emoji;
+    this.catchFishNameEl.textContent = fish.name;
+
+    if (fish.rarity === 'zonk') {
+      this.catchBannerTextEl.textContent = 'ZONK!';
+    } else if (fish.rarity === 'secret') {
+      this.catchBannerTextEl.textContent = 'IKAN SECRET!';
+    } else {
+      this.catchBannerTextEl.textContent = 'DAPAT IKAN!';
+    }
+
+    gsap.fromTo(
+      this.catchBannerEl,
+      { scale: 0.2, rotation: -16, opacity: 0 },
+      { scale: 1, rotation: -6, opacity: 1, duration: 0.45, ease: 'back.out(1.9)' }
+    );
+    gsap.fromTo(
+      this.catchFishPillEl,
+      { scale: 0.4, y: 20, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.38, delay: 0.08, ease: 'back.out(1.6)' }
+    );
+
+    if (fish.rarity !== 'zonk') {
+      this.burstConfetti(fish.rarity === 'secret' ? 120 : 75);
+    }
+  }
+
+  public showRejectionStamp(username: string): void {
+    this.catchOverlayEl.classList.remove(
+      'hidden',
+      'rarity--zonk',
+      'rarity--common',
+      'rarity--rare',
+      'rarity--secret',
+      'rarity--chaos'
+    );
+    this.catchOverlayEl.classList.add('rarity--rejected');
+
+    this.catchFishEmojiEl.textContent = '🦈';
+    this.catchFishNameEl.textContent = `@${username} dimakan hiu!`;
+    this.catchBannerTextEl.textContent = 'DITOLAK!';
+
+    gsap.fromTo(
+      this.catchBannerEl,
+      { scale: 2.2, rotation: -14, opacity: 0 },
+      { scale: 1, rotation: -7, opacity: 1, duration: 0.32, ease: 'back.out(1.4)' }
+    );
+    gsap.fromTo(
+      this.catchFishPillEl,
+      { scale: 0.5, y: 18, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.32, delay: 0.06, ease: 'back.out(1.6)' }
+    );
+  }
+
+  public showChaosStamp(kind: 'tornado' | 'wave', username: string): void {
+    this.catchOverlayEl.classList.remove(
+      'hidden',
+      'rarity--zonk',
+      'rarity--common',
+      'rarity--rare',
+      'rarity--secret',
+      'rarity--rejected'
+    );
+    this.catchOverlayEl.classList.add('rarity--chaos');
+
+    if (kind === 'tornado') {
+      this.catchFishEmojiEl.textContent = '🌪️';
+      this.catchFishNameEl.textContent = `Tornado Sultan @${username}`;
+      this.catchBannerTextEl.textContent = 'TORNADO!';
+    } else {
+      this.catchFishEmojiEl.textContent = '🌊';
+      this.catchFishNameEl.textContent = `Ombak Troll @${username}`;
+      this.catchBannerTextEl.textContent = 'TERPENTAL!';
+    }
+
+    gsap.fromTo(
+      this.catchBannerEl,
+      { scale: 0.3, rotation: 8, opacity: 0 },
+      { scale: 1, rotation: -5, opacity: 1, duration: 0.36, ease: 'back.out(1.8)' }
+    );
+    gsap.fromTo(
+      this.catchFishPillEl,
+      { scale: 0.5, y: 18, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.32, delay: 0.05, ease: 'back.out(1.6)' }
+    );
+  }
+
+  public hideCatchCelebration(): void {
+    this.catchOverlayEl.classList.add('hidden');
+  }
+
+  public setAfkCountdown(secondsLeft: number | null): void {
+    if (secondsLeft === null || secondsLeft < 0) {
+      this.afkTimerPillEl.classList.add('hidden');
+      return;
+    }
+    this.afkSecondsEl.textContent = String(Math.ceil(secondsLeft));
+    this.afkTimerPillEl.classList.remove('hidden');
+  }
+
+  public updateProjections(items: NameplateProjection[], akamsiPos: { x: number; y: number }): void {
+    // Anchor Akamsi speech bubble right below GERBANG MANCING sign, pointing at Akamsi's face
+    const bx = Math.max(36, Math.min(480, akamsiPos.x - 535));
+    const by = Math.max(790, Math.min(1060, akamsiPos.y - 35));
+    this.bubbleWrapEl.style.left = `${bx}px`;
+    this.bubbleWrapEl.style.top = `${by}px`;
+
+    const activeIds = new Set<string>();
+    for (const item of items) {
+      activeIds.add(item.id);
+      let el = this.nameplateEls.get(item.id);
+      if (!el) {
+        el = this.createNameplateEl(item);
+        this.nameplateEls.set(item.id, el);
+        this.nameplatesLayer.appendChild(el);
+      }
+
+      if (!item.visible) {
+        el.style.display = 'none';
+        continue;
+      }
+
+      el.style.display = 'flex';
+      el.style.transform = `translate3d(${item.screenX}px, ${item.screenY}px, 0) translate(-50%, -100%) scale(${item.scale})`;
+      el.style.zIndex = String(Math.round(item.scale * 100));
+    }
+
+    for (const [id, el] of this.nameplateEls.entries()) {
+      if (!activeIds.has(id)) {
+        el.remove();
+        this.nameplateEls.delete(id);
+      }
+    }
+  }
+
+  private createNameplateEl(item: NameplateProjection): HTMLDivElement {
+    const el = document.createElement('div');
+    el.className = `viewer-nameplate${item.isVip ? ' is-vip' : ''}`;
+
+    const avatar = document.createElement('span');
+    avatar.className = 'nameplate-avatar';
+    if (item.avatarUrl) {
+      const img = document.createElement('img');
+      img.src = item.avatarUrl;
+      img.alt = '';
+      img.onerror = () => {
+        img.remove();
+        avatar.style.backgroundColor = hashColorForName(item.username);
+        avatar.textContent = item.username.charAt(0).toUpperCase() || '?';
+      };
+      avatar.appendChild(img);
+    } else {
+      avatar.style.backgroundColor = hashColorForName(item.username);
+      avatar.textContent = item.username.charAt(0).toUpperCase() || '?';
+    }
+
+    const label = document.createElement('span');
+    label.className = 'nameplate-text';
+    label.textContent = `@${item.username}`;
+
+    el.append(avatar, label);
+    return el;
+  }
+
+  private burstConfetti(count: number): void {
+    const colors = ['#facc15', '#f472b6', '#22c55e', '#38bdf8', '#fb923c', '#a855f7'];
+    for (let i = 0; i < count; i++) {
+      this.confettiPieces.push({
+        x: 140 + Math.random() * 800,
+        y: 680 + Math.random() * 260,
+        vx: (Math.random() - 0.5) * 420,
+        vy: -240 - Math.random() * 340,
+        w: 12 + Math.random() * 14,
+        h: 8 + Math.random() * 10,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 12,
+        color: colors[i % colors.length],
+      });
+    }
+    this.confettiActive = true;
+  }
+
+  private animateConfetti = (): void => {
+    requestAnimationFrame(this.animateConfetti);
+    if (!this.confettiActive && this.confettiPieces.length === 0) return;
+
+    const ctx = this.confettiCtx;
+    ctx.clearRect(0, 0, 1080, 1920);
+    const dt = 0.016;
+
+    for (let i = this.confettiPieces.length - 1; i >= 0; i--) {
+      const p = this.confettiPieces[i];
+      p.vy += 680 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vRot * dt;
+
+      if (p.y > 1950) {
+        this.confettiPieces.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+
+    if (this.confettiPieces.length === 0) {
+      this.confettiActive = false;
+    }
+  };
+}

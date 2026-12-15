@@ -1,0 +1,170 @@
+export type GamePhase =
+  | 'IDLE_WAITING'
+  | 'GATE_QUESTION'
+  | 'COMMENT_REACTION'
+  | 'AFK_AUTO_PROCEED'
+  | 'GIFT_VIP_HANDLER'
+  | 'GIFT_CHAOS_TORNADO'
+  | 'REJECT_SHARK_ATTACK'
+  | 'FISHING_SEQUENCE';
+
+export type FishRarity = 'zonk' | 'common' | 'rare' | 'secret';
+
+export type LLMProviderPreset = 'gemini' | 'openai' | 'groq' | 'deepseek' | 'ollama' | 'openrouter' | 'custom';
+
+export type TTSMode = 'browser' | 'custom_api';
+
+export type AbsurdityLevel = 1 | 2 | 3 | 4;
+
+export type WSStatus = 'disconnected' | 'connecting' | 'connected';
+
+export interface FishItem {
+  id: string;
+  name: string;
+  emoji: string;
+  rarity: FishRarity;
+  color: string;
+}
+
+export interface DropRates {
+  zonk: number;
+  common: number;
+  rare: number;
+  secret: number;
+}
+
+export interface SecretStats {
+  total: number;
+  byItem: Record<string, { name: string; emoji: string; count: number }>;
+}
+
+export interface LLMSettings {
+  preset: LLMProviderPreset;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  temperature: number;
+  systemPrompt: string;
+}
+
+export interface TTSSettings {
+  mode: TTSMode;
+  voiceName: string;
+  rate: number;
+  pitch: number;
+  volume: number;
+  customEndpoint: string;
+  customApiKey: string;
+  customModel: string;
+  customVoiceId: string;
+}
+
+export interface WebSocketSettings {
+  url: string;
+  autoConnect: boolean;
+}
+
+export type TrollType = 'meteor' | 'wave' | 'lightning' | 'ufo' | 'shark_frenzy' | 'tornado';
+
+export interface TrollRule {
+  id: TrollType;
+  name: string;
+  emoji: string;
+  description: string;
+  enabled: boolean;
+  minCoins: number;
+  keywords: string;
+}
+
+export interface LuckSettings {
+  rates: DropRates;
+  vipLuckBoostPercent: number;
+  vipBigDiamondThreshold: number;
+  waveTrollDiamondThreshold: number;
+  tornadoDiamondThreshold: number;
+  trollRules: TrollRule[];
+  fishPool: Record<FishRarity, FishItem[]>;
+}
+
+export interface RhythmSettings {
+  absurdityLevel: AbsurdityLevel;
+  afkTimeoutSec: number;
+  animationSpeed: number;
+  sharkRejectionChance: number;
+  initialQueueOffset: number;
+  initialBoatCount: number;
+}
+
+export interface AppSettings {
+  llm: LLMSettings;
+  tts: TTSSettings;
+  ws: WebSocketSettings;
+  luck: LuckSettings;
+  rhythm: RhythmSettings;
+}
+
+export interface LLMResponse {
+  event_type: 'queue_ask' | 'comment_reply' | 'afk_skip' | 'gift_vip' | 'gift_chaos' | 'reject_shark' | 'fish_result';
+  target_user: string;
+  speech_bubble: string;
+  tts_voice_line: string;
+  banner_notification: string;
+  gate_open: boolean;
+  fishing_result: {
+    status: FishRarity;
+    item_name: string;
+  };
+}
+
+export interface ViewerProfile {
+  id: string;
+  username: string;
+  nickname: string;
+  avatarUrl?: string;
+  comment?: string;
+  isVip?: boolean;
+  isBigVip?: boolean;
+  chaosKind?: TrollType;
+  giftName?: string;
+  diamondValue?: number;
+  joinedAt: number;
+}
+
+export interface IncomingChatEvent {
+  type: 'chat';
+  username: string;
+  nickname?: string;
+  comment: string;
+  avatarUrl?: string;
+}
+
+export interface IncomingGiftEvent {
+  type: 'gift';
+  username: string;
+  nickname?: string;
+  giftName: string;
+  repeatCount?: number;
+  diamondValue?: number;
+  avatarUrl?: string;
+}
+
+export interface IncomingLikeEvent {
+  type: 'like';
+  username: string;
+  likeCount?: number;
+  avatarUrl?: string;
+}
+
+export type IncomingLiveEvent = IncomingChatEvent | IncomingGiftEvent | IncomingLikeEvent;
+
+export interface PendingEvent {
+  kind: 'chat' | 'gift' | 'like';
+  username: string;
+  nickname: string;
+  comment?: string;
+  giftName?: string;
+  repeatCount?: number;
+  diamondValue?: number;
+  avatarUrl?: string;
+  receivedAt: number;
+}
