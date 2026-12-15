@@ -154,6 +154,7 @@ export class SettingsDrawer {
         <div class="btn-row">
           <button id="btn-sim-send-chat" class="btn btn-primary">Kirim Komen</button>
           <button id="btn-sim-add-5" class="btn btn-secondary">+5 Antrean Dummy</button>
+          <button id="btn-sim-mystery" class="btn btn-pink">🎁 Test Mystery Fishing</button>
           <button id="btn-sim-shark-reject" class="btn btn-danger">🦈 Test Tolakan (Dimakan Hiu)</button>
         </div>
       </div>
@@ -201,6 +202,11 @@ export class SettingsDrawer {
 
     document.getElementById('btn-sim-add-5')?.addEventListener('click', () => {
       this.engine.addDummyViewers(5);
+    });
+
+    document.getElementById('btn-sim-mystery')?.addEventListener('click', () => {
+      const u = userInput.value.trim() || 'mystery_hunter';
+      this.engine.triggerMysteryFishingTest(u);
     });
 
     document.getElementById('btn-sim-shark-reject')?.addEventListener('click', () => {
