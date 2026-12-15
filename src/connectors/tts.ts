@@ -37,7 +37,7 @@ const CHARACTER_AUTO_VOICE_INDEX: Record<TTSCharacterId, number> = {
   announcer: 1,
   pak_tua: 2,
   bocil: 3,
-  viewer: 4,
+  viewer: 1,
 };
 
 export class TTSConnector {
