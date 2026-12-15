@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { FishItem, SecretStats } from '../types';
+import { FishItem, SecretStats , TrollType} from '../types';
 import { NameplateProjection } from '../scene/MancingScene';
 import { hashColorForName } from '../scene/textures';
 
@@ -279,7 +279,17 @@ export class HudController {
     );
   }
 
-  public showChaosStamp(kind: 'tornado' | 'wave', username: string): void {
+  public showChaosStamp(kind: TrollType, username: string): void {
+    const trollStamp: Record<TrollType, { emoji: string; name: string; headline: string }> = {
+      meteor: { emoji: '☄️', name: 'Hujan Meteor', headline: 'METEOR!' },
+      wave: { emoji: '🌊', name: 'Ombak Tsunami Troll', headline: 'OMBAK TROLL!' },
+      lightning: { emoji: '⚡', name: 'Petir Zeus', headline: 'DISAMBAR PETIR!' },
+      ufo: { emoji: '🛸', name: 'Penculikan UFO', headline: 'DICULIK ALIEN!' },
+      shark_frenzy: { emoji: '🦈', name: 'Pesta Hiu Lapar', headline: 'PESTA HIU!' },
+      tornado: { emoji: '🌪️', name: 'Tornado Sultan', headline: 'TORNADO!' },
+    };
+    const stamp = trollStamp[kind];
+
     this.catchOverlayEl.classList.remove(
       'hidden',
       'rarity--zonk',
@@ -290,15 +300,9 @@ export class HudController {
     );
     this.catchOverlayEl.classList.add('rarity--chaos');
 
-    if (kind === 'tornado') {
-      this.catchFishEmojiEl.textContent = '🌪️';
-      this.catchFishNameEl.textContent = `Tornado Sultan @${username}`;
-      this.catchBannerTextEl.textContent = 'TORNADO!';
-    } else {
-      this.catchFishEmojiEl.textContent = '🌊';
-      this.catchFishNameEl.textContent = `Ombak Troll @${username}`;
-      this.catchBannerTextEl.textContent = 'TERPENTAL!';
-    }
+    this.catchFishEmojiEl.textContent = stamp.emoji;
+    this.catchFishNameEl.textContent = `${stamp.name} @${username}`;
+    this.catchBannerTextEl.textContent = stamp.headline;
 
     gsap.fromTo(
       this.catchBannerEl,
@@ -311,7 +315,6 @@ export class HudController {
       { scale: 1, y: 0, opacity: 1, duration: 0.32, delay: 0.05, ease: 'back.out(1.6)' }
     );
   }
-
   public hideCatchCelebration(): void {
     this.catchOverlayEl.classList.add('hidden');
   }
