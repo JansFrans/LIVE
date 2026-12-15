@@ -522,7 +522,7 @@ export class GameEngine {
             emotion: 'excited',
             priority: 'high',
           });
-        } else if (player.comment && (this.playerQueue.length === 1 || player.comment.startsWith('__FORCE_SHARK__:'))) {
+        } else if (player.comment) {
           const forceShark = player.comment.startsWith('__FORCE_SHARK__:');
           const cleanComment = player.comment.replace(/^__FORCE_SHARK__:/, '');
           this.setPhase('COMMENT_REACTION');
