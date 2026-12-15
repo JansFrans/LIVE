@@ -1192,11 +1192,11 @@ export class SettingsDrawer {
   }
 
   private mergeImportedMysteryPool(saved: unknown, defaults: FishItem[]): FishItem[] {
-    const valid = Array.isArray(saved)
-      ? (saved as FishItem[]).filter((item) => item && item.kind === 'mystery' && typeof item.id === 'string')
-      : [];
-    const savedIds = new Set(valid.map((item) => item.id));
-    return [...valid, ...defaults.filter((item) => !savedIds.has(item.id))];
+    if (!Array.isArray(saved)) return defaults;
+    const valid = (saved as FishItem[]).filter(
+      (item) => item && item.kind === 'mystery' && typeof item.id === 'string'
+    );
+    return valid.length > 0 ? valid : defaults;
   }
 
   private esc(val: string): string {
