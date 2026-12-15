@@ -483,6 +483,14 @@ export class GameEngine {
         return this.scene.playSharkFrenzyChaos(vipId, targetIds);
       case 'tornado':
         return this.scene.playTornadoChaos(vipId, targetIds);
+      case 'mutation':
+        return this.scene.playMutationChaos(vipId, targetIds);
+      case 'akamsi_prank':
+        return this.scene.playAkamsiPrankChaos(vipId);
+      case 'dock_trap':
+        return this.scene.playDockTrapChaos(vipId, targetIds);
+      case 'zombie_fish':
+        return this.scene.playZombieFishChaos(vipId, targetIds);
     }
   }
 
@@ -509,7 +517,13 @@ export class GameEngine {
           const otherIds = this.playerQueue.slice(1).map((p) => p.id);
           let targetIds = otherIds;
 
-          if (kind === 'ufo' || kind === 'shark_frenzy') {
+          if (
+            kind === 'ufo' ||
+            kind === 'shark_frenzy' ||
+            kind === 'mutation' ||
+            kind === 'dock_trap' ||
+            kind === 'zombie_fish'
+          ) {
             targetIds = this.pickRandomViewerIds(visibleOtherIds, 3);
           }
 
