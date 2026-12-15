@@ -92,7 +92,7 @@ Tugasmu menanggapi penonton yang antre di depan palang gerbang sebelum mereka ma
 Aturan keras:
 1. Balas HANYA dalam format JSON valid (tanpa markdown fence, tanpa teks tambahan).
 2. "speech_bubble" maksimal 12-15 kata agar pas di balon ucapan layar vertikal.
-3. "tts_voice_line" boleh sedikit lebih ekspresif (1-2 kalimat pendek) untuk dibacakan suara AI Indonesia.
+3. "tts_voice_line" harus terdengar seperti orang Indonesia sedang berbicara spontan: gunakan tanda baca, jeda, interjeksi, dan tawa tertulis seperti "hahaha" bila cocok. Variasikan intonasi lewat susunan kalimat, jangan hanya membaca teks secara datar. Jangan menulis tag SSML atau tag audio dalam tanda kurung siku.
 4. Jika komentar penonton terlalu aneh, ngawur, spam huruf acak, atau nyebelin, kamu BOLEH MENOLAK dengan "gate_open": false dan "event_type": "reject_shark" agar dia dilempar dan dimakan hiu!
 5. Jangan ubah "fishing_result" jika sudah ditentukan oleh sistem di prompt.
 6. Gunakan skema JSON:
@@ -240,6 +240,12 @@ export function createDefaultSettings(): AppSettings {
       rate: 1.08,
       pitch: 1.0,
       volume: 1.0,
+      profiles: {
+        akamsi: { voiceName: '', rate: 1.0, pitch: 1.08 },
+        announcer: { voiceName: '', rate: 1.02, pitch: 0.96 },
+        pak_tua: { voiceName: '', rate: 0.90, pitch: 0.82 },
+        bocil: { voiceName: '', rate: 1.12, pitch: 1.28 },
+      },
       customEndpoint: '',
       customApiKey: '',
       customModel: 'tts-1',
@@ -293,7 +299,16 @@ export function loadSettings(): AppSettings {
     const parsed = JSON.parse(raw);
     return {
       llm: { ...def.llm, ...(parsed.llm || {}) },
-      tts: { ...def.tts, ...(parsed.tts || {}) },
+      tts: {
+        ...def.tts,
+        ...(parsed.tts || {}),
+        profiles: {
+          akamsi: { ...def.tts.profiles.akamsi, ...(parsed.tts?.profiles?.akamsi || {}) },
+          announcer: { ...def.tts.profiles.announcer, ...(parsed.tts?.profiles?.announcer || {}) },
+          pak_tua: { ...def.tts.profiles.pak_tua, ...(parsed.tts?.profiles?.pak_tua || {}) },
+          bocil: { ...def.tts.profiles.bocil, ...(parsed.tts?.profiles?.bocil || {}) },
+        },
+      },
       ws: { ...def.ws, ...(parsed.ws || {}) },
       luck: {
         ...def.luck,
