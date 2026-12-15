@@ -974,7 +974,8 @@ body {
   font-size: 12px;
 }
 
-.fish-del {
+.fish-del,
+.mystery-item-del {
   background: none;
   border: none;
   color: #f87171;
@@ -984,12 +985,18 @@ body {
   line-height: 1;
 }
 
+.troll-rule-card {
+  gap: 10px;
+}
+
 .fish-add-row {
   display: flex;
   gap: 6px;
 }
 
-.fish-add-row input[type='text'] {
+.fish-add-row input[type='text'],
+.fish-add-row select {
+  min-width: 0;
   padding: 7px 10px;
   border-radius: 8px;
   border: 1px solid rgba(148, 163, 184, 0.28);
