@@ -228,7 +228,9 @@ export class HudController {
     this.catchFishEmojiEl.textContent = fish.emoji;
     this.catchFishNameEl.textContent = fish.name;
 
-    if (fish.rarity === 'zonk') {
+    if (fish.kind === 'mystery') {
+      this.catchBannerTextEl.textContent = 'MYSTERY CATCH!';
+    } else if (fish.rarity === 'zonk') {
       this.catchBannerTextEl.textContent = 'ZONK!';
     } else if (fish.rarity === 'secret') {
       this.catchBannerTextEl.textContent = 'IKAN SECRET!';
