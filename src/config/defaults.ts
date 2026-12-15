@@ -252,7 +252,7 @@ export function createDefaultSettings(): AppSettings {
       customVoiceId: 'alloy',
     },
     ws: {
-      url: 'ws://localhost:8080',
+      url: 'ws://localhost:21213/',
       autoConnect: false,
     },
     luck: {
