@@ -154,7 +154,7 @@ export interface ViewerProfile {
   comment?: string;
   isVip?: boolean;
   isBigVip?: boolean;
-  chaosKind?: TrollType;
+  chaosKind?: Extract<TrollType, 'wave' | 'tornado'>;
   giftName?: string;
   diamondValue?: number;
   joinedAt: number;
