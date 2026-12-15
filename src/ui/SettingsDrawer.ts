@@ -13,6 +13,7 @@ import {
   AppSettings,
   FishRarity,
   LLMProviderPreset,
+  TrollType,
   WSStatus,
 } from '../types';
 
@@ -115,6 +116,16 @@ export class SettingsDrawer {
   // =========================================================================
   private renderSimulatorTab(): void {
     const demoActive = this.engine.isDemoRunning();
+    const trollTestButtons = this.settings.luck.trollRules
+      .map((rule) => `
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-sim-troll="${rule.id}"
+          ${rule.enabled ? '' : 'disabled'}
+        >${this.esc(rule.emoji)} ${this.esc(rule.name)} (${rule.minCoins}+ koin)${rule.enabled ? '' : ' — OFF'}</button>
+      `)
+      .join('');
     this.drawerBodyEl.innerHTML = `
       <div class="panel-section">
         <h3>🎬 Play Demo Otomatis (Coba Semua Fitur!)</h3>
@@ -146,12 +157,11 @@ export class SettingsDrawer {
       </div>
 
       <div class="panel-section">
-        <h3>🎁 Simulasi Gift VIP &amp; Chaos Troll</h3>
-        <p class="field-hint">Gift kecil = VIP Cut. Gift ≥ ${this.settings.luck.waveTrollDiamondThreshold} koin = Ombak Troll. Gift ≥ ${this.settings.luck.tornadoDiamondThreshold} koin = 🌪️ Tornado (semua antrean terlempar!).</p>
+        <h3>🎁 Simulasi Gift VIP &amp; Semua Troll</h3>
+        <p class="field-hint">Tekan tombol untuk mencoba efek troll. Ambang koin mengikuti nilai yang kamu atur pada tab Keberuntungan.</p>
         <div class="btn-row">
           <button id="btn-sim-gift-coffee" class="btn btn-amber">☕ Kopi / Mawar (VIP Cut)</button>
-          <button id="btn-sim-gift-wave" class="btn btn-cyan">🌊 Ombak Troll (Paus ${this.settings.luck.waveTrollDiamondThreshold}+)</button>
-          <button id="btn-sim-gift-tornado" class="btn btn-purple">🌪️ Tornado Sultan (${this.settings.luck.tornadoDiamondThreshold}+ Koin)</button>
+          ${trollTestButtons}
         </div>
       </div>
 
@@ -210,14 +220,12 @@ export class SettingsDrawer {
       });
     });
 
-    document.getElementById('btn-sim-gift-wave')?.addEventListener('click', () => {
-      const u = userInput.value.trim() || 'juragan_ombak';
-      this.engine.triggerChaosGiftTest('wave', u);
-    });
-
-    document.getElementById('btn-sim-gift-tornado')?.addEventListener('click', () => {
-      const u = userInput.value.trim() || 'sultan_tornado';
-      this.engine.triggerChaosGiftTest('tornado', u);
+    this.drawerBodyEl.querySelectorAll<HTMLButtonElement>('[data-sim-troll]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.simTroll as TrollType;
+        const u = userInput.value.trim() || 'troll_tester';
+        this.engine.triggerTrollGiftTest(kind, u);
+      });
     });
 
     document.getElementById('btn-sim-skip-afk')?.addEventListener('click', () => {
@@ -588,6 +596,38 @@ export class SettingsDrawer {
       })
       .join('');
 
+    const trollRulesHtml = this.settings.luck.trollRules
+      .map((rule) => `
+        <div class="fish-category-box troll-rule-card">
+          <div class="section-head-row">
+            <strong>${this.esc(rule.emoji)} ${this.esc(rule.name)}</strong>
+            <label class="field">
+              <span><input type="checkbox" class="troll-enabled" data-troll-id="${rule.id}" ${rule.enabled ? 'checked' : ''} /> Aktif</span>
+            </label>
+          </div>
+          <p class="field-hint">${this.esc(rule.description)}</p>
+          <div class="form-grid">
+            <label class="field">
+              <span>Jenis pemicu</span>
+              <select class="troll-trigger-mode" data-troll-id="${rule.id}">
+                <option value="coins" ${rule.triggerMode === 'coins' ? 'selected' : ''}>Jumlah koin — gift apa saja</option>
+                <option value="gift" ${rule.triggerMode === 'gift' ? 'selected' : ''}>Nama gift tertentu + minimal koin</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Minimal total koin</span>
+              <input type="number" class="troll-min-coins" data-troll-id="${rule.id}" min="1" max="50000" value="${rule.minCoins}" />
+            </label>
+            <label class="field">
+              <span>Nama / kata kunci gift (pisahkan koma)</span>
+              <input type="text" class="troll-keywords" data-troll-id="${rule.id}" value="${this.esc(rule.keywords)}" placeholder="Rose, TikTok, Perfume..." />
+            </label>
+          </div>
+          <p class="field-hint">Mode jumlah koin: semua gift memicu troll saat totalnya mencapai ambang. Mode nama gift: nama gift harus cocok dan total koin juga harus mencapai ambang.</p>
+        </div>
+      `)
+      .join('');
+
     this.drawerBodyEl.innerHTML = `
       <div class="panel-section">
         <div class="section-head-row">
@@ -618,7 +658,7 @@ export class SettingsDrawer {
       </div>
 
       <div class="panel-section">
-        <h3>👑 VIP Gift Luck Boost &amp; Ambang Chaos</h3>
+        <h3>👑 VIP Gift Luck Boost</h3>
         <div class="form-grid">
           <label class="field">
             <span>Bonus Peluang Langka/Secret (+%): <strong id="vip-boost-val">${this.settings.luck.vipLuckBoostPercent}%</strong></span>
@@ -628,15 +668,13 @@ export class SettingsDrawer {
             <span>Ambang Koin VIP Besar</span>
             <input id="vip-threshold" type="number" min="1" max="10000" value="${this.settings.luck.vipBigDiamondThreshold}" />
           </label>
-          <label class="field">
-            <span>Ambang Koin Ombak Troll (🌊)</span>
-            <input id="wave-threshold" type="number" min="5" max="10000" value="${this.settings.luck.waveTrollDiamondThreshold}" />
-          </label>
-          <label class="field">
-            <span>Ambang Koin Tornado (🌪️)</span>
-            <input id="tornado-threshold" type="number" min="10" max="50000" value="${this.settings.luck.tornadoDiamondThreshold}" />
-          </label>
         </div>
+      </div>
+
+      <div class="panel-section">
+        <h3>🎭 Aturan Gift Pemicu Troll</h3>
+        <p class="field-hint">Atur setiap troll secara terpisah. Total koin dihitung dari nilai gift dikali jumlah streak / pengulangan.</p>
+        ${trollRulesHtml}
       </div>
 
       <div class="panel-section">
@@ -690,14 +728,43 @@ export class SettingsDrawer {
       this.persist();
     });
 
-    document.getElementById('wave-threshold')?.addEventListener('input', (e) => {
-      this.settings.luck.waveTrollDiamondThreshold = Math.max(5, Number((e.target as HTMLInputElement).value) || 50);
-      this.persist();
+    this.drawerBodyEl.querySelectorAll<HTMLInputElement>('.troll-enabled').forEach((input) => {
+      input.addEventListener('change', () => {
+        const rule = this.settings.luck.trollRules.find((item) => item.id === input.dataset.trollId);
+        if (!rule) return;
+        rule.enabled = input.checked;
+        this.persist();
+      });
     });
 
-    document.getElementById('tornado-threshold')?.addEventListener('input', (e) => {
-      this.settings.luck.tornadoDiamondThreshold = Math.max(10, Number((e.target as HTMLInputElement).value) || 200);
-      this.persist();
+    this.drawerBodyEl.querySelectorAll<HTMLSelectElement>('.troll-trigger-mode').forEach((select) => {
+      select.addEventListener('change', () => {
+        const rule = this.settings.luck.trollRules.find((item) => item.id === select.dataset.trollId);
+        if (!rule) return;
+        rule.triggerMode = select.value === 'gift' ? 'gift' : 'coins';
+        this.persist();
+      });
+    });
+
+    this.drawerBodyEl.querySelectorAll<HTMLInputElement>('.troll-min-coins').forEach((input) => {
+      input.addEventListener('change', () => {
+        const rule = this.settings.luck.trollRules.find((item) => item.id === input.dataset.trollId);
+        if (!rule) return;
+        rule.minCoins = Math.min(50000, Math.max(1, Math.floor(Number(input.value) || 1)));
+        input.value = String(rule.minCoins);
+        if (rule.id === 'wave') this.settings.luck.waveTrollDiamondThreshold = rule.minCoins;
+        if (rule.id === 'tornado') this.settings.luck.tornadoDiamondThreshold = rule.minCoins;
+        this.persist();
+      });
+    });
+
+    this.drawerBodyEl.querySelectorAll<HTMLInputElement>('.troll-keywords').forEach((input) => {
+      input.addEventListener('change', () => {
+        const rule = this.settings.luck.trollRules.find((item) => item.id === input.dataset.trollId);
+        if (!rule) return;
+        rule.keywords = input.value.trim();
+        this.persist();
+      });
     });
 
     document.getElementById('btn-reset-fish-pool')?.addEventListener('click', () => {
