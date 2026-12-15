@@ -14,6 +14,7 @@ import {
   IncomingLiveEvent,
   SecretStats,
   ViewerProfile,
+  TTSSpeakOptions,
 } from '../types';
 import { HudController } from '../ui/HudController';
 
@@ -63,7 +64,7 @@ export class GameEngine {
     this.llm = new LLMConnector(() => this.settings);
     this.tts = new TTSConnector(
       () => this.settings,
-      (speaking) => this.scene.akamsi.setTalking(speaking)
+      (speaking, character) => this.scene.akamsi.setTalking(speaking && character !== 'viewer')
     );
 
     this.refreshHud();
@@ -264,6 +265,7 @@ export class GameEngine {
     this.scene.resetViewers();
     this.scene.closeGate();
     this.hud.hideSpeechBubble();
+    this.hud.hideViewerComment();
     this.hud.hideCatchCelebration();
     this.hud.setAfkCountdown(null);
     this.setPhase('IDLE_WAITING');
@@ -489,7 +491,6 @@ export class GameEngine {
             isBigVip: true,
             chaosKind: kind,
           });
-          this.hud.showSpeechBubble(chaosRes.speech_bubble);
           this.hud.showChaosStamp(kind, player.username);
 
           const animPromise =
@@ -497,7 +498,12 @@ export class GameEngine {
               ? this.scene.playTornadoChaos(player.id, tossedIds)
               : this.scene.playWaveTrollChaos(player.id, tossedIds);
 
-          await Promise.all([animPromise, this.tts.speak(chaosRes.tts_voice_line, { character: 'announcer', emotion: 'excited', priority: 'critical' })]);
+          const speechPromise = this.speakBubble(chaosRes.speech_bubble, {
+            character: 'announcer',
+            emotion: 'excited',
+            priority: 'critical',
+          });
+          await Promise.all([animPromise, speechPromise]);
           this.hud.hideCatchCelebration();
           this.refreshHud();
         } else if (player.isVip) {
@@ -511,12 +517,17 @@ export class GameEngine {
             diamondValue: player.diamondValue,
             isBigVip: player.isBigVip,
           });
-          this.hud.showSpeechBubble(res.speech_bubble);
-          await this.tts.speak(res.tts_voice_line, { character: 'akamsi', emotion: 'excited', priority: 'high' });
+          await this.speakBubble(res.speech_bubble, {
+            character: 'akamsi',
+            emotion: 'excited',
+            priority: 'high',
+          });
         } else if (player.comment && (this.playerQueue.length === 1 || player.comment.startsWith('__FORCE_SHARK__:'))) {
           const forceShark = player.comment.startsWith('__FORCE_SHARK__:');
           const cleanComment = player.comment.replace(/^__FORCE_SHARK__:/, '');
           this.setPhase('COMMENT_REACTION');
+          await this.readViewerComment(player.username, cleanComment);
+
           const res = forceShark
             ? this.llm.generateLocalFallback(
                 { eventType: 'reject_shark', username: player.username, comment: cleanComment },
@@ -527,12 +538,16 @@ export class GameEngine {
                 username: player.username,
                 comment: cleanComment,
               });
-          this.hud.showSpeechBubble(res.speech_bubble);
+
           if (!res.gate_open || res.event_type === 'reject_shark') {
             rejectedToShark = true;
-            await this.runSharkRejection(player, res.tts_voice_line);
+            await this.runSharkRejection(player, res.speech_bubble);
           } else {
-            await this.tts.speak(res.tts_voice_line);
+            await this.speakBubble(res.speech_bubble, {
+              character: 'akamsi',
+              priority: 'normal',
+              maxQueueAgeMs: 30000,
+            });
           }
         } else {
           // GATE_QUESTION: Ask front viewer for "kata-kata hari ini" and wait for comment or AFK timeout
@@ -544,8 +559,12 @@ export class GameEngine {
             eventType: 'queue_ask',
             username: player.username,
           });
-          this.hud.showSpeechBubble(askRes.speech_bubble);
-          void this.tts.speak(askRes.tts_voice_line, { character: 'akamsi', emotion: 'friendly', priority: 'normal', maxQueueAgeMs: 18000 });
+          await this.speakBubble(askRes.speech_bubble, {
+            character: 'akamsi',
+            emotion: 'friendly',
+            priority: 'normal',
+            maxQueueAgeMs: 18000,
+          });
 
           const outcome = await this.waitForGateAction(player.id);
           this.hud.setAfkCountdown(null);
@@ -562,6 +581,8 @@ export class GameEngine {
             const forceShark = rawComment.startsWith('__FORCE_SHARK__:');
             const cleanComment = rawComment.replace(/^__FORCE_SHARK__:/, '');
 
+            await this.readViewerComment(player.username, cleanComment);
+
             const replyRes = forceShark
               ? this.llm.generateLocalFallback(
                   { eventType: 'reject_shark', username: player.username, comment: cleanComment },
@@ -572,13 +593,16 @@ export class GameEngine {
                   username: player.username,
                   comment: cleanComment,
                 });
-            this.hud.showSpeechBubble(replyRes.speech_bubble);
 
             if (!replyRes.gate_open || replyRes.event_type === 'reject_shark') {
               rejectedToShark = true;
-              await this.runSharkRejection(player, replyRes.tts_voice_line);
+              await this.runSharkRejection(player, replyRes.speech_bubble);
             } else {
-              await this.tts.speak(replyRes.tts_voice_line, { character: 'akamsi', priority: 'normal', maxQueueAgeMs: 30000 });
+              await this.speakBubble(replyRes.speech_bubble, {
+                character: 'akamsi',
+                priority: 'normal',
+                maxQueueAgeMs: 30000,
+              });
             }
           } else {
             // AFK timeout or manual skip
@@ -588,8 +612,12 @@ export class GameEngine {
               eventType: 'afk_skip',
               username: player.username,
             });
-            this.hud.showSpeechBubble(afkRes.speech_bubble);
-            await this.tts.speak(afkRes.tts_voice_line, { character: 'pak_tua', emotion: 'dry', priority: 'low', maxQueueAgeMs: 20000 });
+            await this.speakBubble(afkRes.speech_bubble, {
+              character: 'pak_tua',
+              emotion: 'dry',
+              priority: 'low',
+              maxQueueAgeMs: 20000,
+            });
           }
         }
 
@@ -642,8 +670,11 @@ export class GameEngine {
         // Reveal fish + show banner + confetti + TTS
         const reelPromise = this.scene.playReelAndReveal(activePlayer.id, fish);
         this.hud.showCatchCelebration(fish);
-        this.hud.showSpeechBubble(catchRes.speech_bubble);
-        const speakPromise = this.tts.speak(catchRes.tts_voice_line, { character: fish.rarity === 'secret' ? 'announcer' : 'akamsi', emotion: fish.rarity === 'secret' || fish.rarity === 'rare' ? 'excited' : 'neutral', priority: fish.rarity === 'secret' ? 'critical' : 'high' });
+        const speakPromise = this.speakBubble(catchRes.speech_bubble, {
+          character: fish.rarity === 'secret' ? 'announcer' : 'akamsi',
+          emotion: fish.rarity === 'secret' || fish.rarity === 'rare' ? 'excited' : 'neutral',
+          priority: fish.rarity === 'secret' ? 'critical' : 'high',
+        });
 
         if (fish.rarity === 'secret') {
           this.recordSecretCatch(fish.name, fish.emoji);
@@ -677,18 +708,56 @@ export class GameEngine {
     }
   }
 
-  private async runSharkRejection(player: ViewerProfile, voiceLine: string): Promise<void> {
+  private async readViewerComment(username: string, comment: string): Promise<void> {
+    const cleanComment = comment.trim();
+    if (!cleanComment) return;
+
+    this.hud.hideSpeechBubble();
+    this.hud.showViewerComment(username, cleanComment);
+    await this.tts.speak(cleanComment, {
+      character: 'viewer',
+      emotion: 'neutral',
+      priority: 'high',
+      maxQueueAgeMs: 30000,
+      preserveText: true,
+    });
+  }
+
+  private async speakBubble(text: string, options: TTSSpeakOptions = {}): Promise<void> {
+    const speechText = text.trim();
+    if (!speechText) {
+      this.hud.hideViewerComment();
+      return;
+    }
+
+    this.hud.hideViewerComment();
+    this.hud.showSpeechBubble(speechText);
+    await this.tts.speak(speechText, {
+      ...options,
+      preserveText: true,
+    });
+  }
+  private async runSharkRejection(player: ViewerProfile, speechText: string): Promise<void> {
     this.setPhase('REJECT_SHARK_ATTACK');
     this.hud.showEventBanner(`@${player.username} terlalu absurd! Dilempar ke hiu!`, 'shark', 4200);
     this.hud.showRejectionStamp(player.username);
     await Promise.all([
       this.scene.playSharkRejection(player.id),
-      this.tts.speak(voiceLine, { character: 'akamsi', emotion: 'mischievous', priority: 'critical' }),
+      this.speakBubble(speechText, {
+        character: 'akamsi',
+        emotion: 'mischievous',
+        priority: 'critical',
+      }),
     ]);
     this.hud.hideCatchCelebration();
   }
 
   private waitForGateAction(expectedId: string): Promise<'comment' | 'vip_interrupt' | 'skip'> {
+    // A VIP interrupt takes precedence if it changed the front player while the prompt was speaking.
+    if (this.playerQueue[0]?.id !== expectedId) return Promise.resolve('vip_interrupt');
+    // Preserve a chat that arrived before the prompt TTS finished and before the wait began.
+    if (this.pendingCommentForFront !== null) return Promise.resolve('comment');
+
     return new Promise((resolve) => {
       const totalSec = Math.max(5, Math.min(60, this.settings.rhythm.afkTimeoutSec));
       let remaining = totalSec;
