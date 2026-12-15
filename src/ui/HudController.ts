@@ -199,7 +199,12 @@ export class HudController {
   }
 
   public hideSpeechBubble(): void {
+    if (this.bubbleTimer !== null) {
+      window.clearTimeout(this.bubbleTimer);
+      this.bubbleTimer = null;
+    }
     if (this.bubbleWrapEl.classList.contains('hidden')) return;
+    gsap.killTweensOf(this.bubbleWrapEl);
     gsap.to(this.bubbleWrapEl, {
       scale: 0.75,
       opacity: 0,
