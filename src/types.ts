@@ -14,7 +14,7 @@ export type LLMProviderPreset = 'gemini' | 'openai' | 'groq' | 'deepseek' | 'oll
 
 export type TTSMode = 'browser' | 'custom_api';
 
-export type TTSCharacterId = 'akamsi' | 'announcer' | 'pak_tua' | 'bocil';
+export type TTSCharacterId = 'akamsi' | 'announcer' | 'pak_tua' | 'bocil' | 'viewer';
 export type TTSEmotion =
   | 'neutral'
   | 'friendly'
@@ -40,6 +40,8 @@ export interface TTSSpeakOptions {
   emotion?: TTSEmotion;
   priority?: TTSPriority;
   maxQueueAgeMs?: number;
+  // Keep spoken text identical to the text shown in the UI.
+  preserveText?: boolean;
 }
 
 export type AbsurdityLevel = 1 | 2 | 3 | 4;
