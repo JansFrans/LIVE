@@ -271,7 +271,7 @@ export class SettingsDrawer {
         </div>
         <label class="field">
           <span>WebSocket URL</span>
-          <input id="ws-url" type="text" value="${this.esc(this.settings.ws.url)}" placeholder="ws://localhost:8080" />
+          <input id="ws-url" type="text" value="${this.esc(this.settings.ws.url)}" placeholder="ws://localhost:21213/" />
         </label>
         <div class="btn-row">
           <button id="btn-ws-connect" class="btn btn-primary">Connect</button>
@@ -281,7 +281,7 @@ export class SettingsDrawer {
             <span>Auto-connect saat dibuka</span>
           </label>
         </div>
-        <p class="field-hint">${this.esc(this.wsDetail)}</p>
+        <p class="field-hint">${this.esc(this.wsDetail)}</p><p class="field-hint">Kompatibel dengan TikFinity Desktop Event API (<code>ws://localhost:21213/</code>) dan format JSON bridge lama MANCING MALAM.</p>
         <details class="payload-guide">
           <summary>📘 Panduan Format Payload JSON WebSocket</summary>
           <pre>{"type": "chat", "username": "user123", "nickname": "Nama", "comment": "isi komentar", "avatarUrl": "https://..."}
@@ -929,8 +929,8 @@ export class SettingsDrawer {
         <div class="tutorial-step">
           <strong>4. Menghubungkan Chat &amp; Gift TikTok Live (WebSocket)</strong>
           <ul>
-            <li>Jalankan bridge TikTok Live lokal (misalnya Node.js <code>tiktok-live-connector</code> atau TikFinity WebSocket) yang mengirim event JSON ke <code>ws://localhost:8080</code>.</li>
-            <li>Buka tab <strong>🔌 API &amp; Live</strong>, masukkan URL WebSocket, lalu klik <strong>Connect</strong>. Indikator bulat di tombol gerigi berubah <strong>Hijau</strong> saat terhubung.</li>
+            <li>Jalankan TikFinity Desktop di komputer yang sama, selesaikan setup dan hubungkan akun TikTok LIVE. MANCING MALAM menerima event langsung dari Event API TikFinity di <code>ws://localhost:21213/</code> (format event/data), jadi tidak perlu server bridge tambahan.</li>
+            <li>Buka tab <strong>🔌 API &amp; Live</strong>, pastikan URL <code>ws://localhost:21213/</code>, lalu klik <strong>Connect</strong>. Indikator WebSocket berubah <strong>Hijau</strong> saat terhubung.</li>
           </ul>
         </div>
 
