@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { FishItem, SecretStats , TrollType} from '../types';
+import { FishItem, SecretStats, TrollType } from '../types';
 import { NameplateProjection } from '../scene/MancingScene';
 import { hashColorForName } from '../scene/textures';
 
