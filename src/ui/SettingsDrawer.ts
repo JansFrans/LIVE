@@ -990,9 +990,10 @@ export class SettingsDrawer {
           <strong>2. Fitur Tolakan &amp; Chaos Gift Troll</strong>
           <ul>
             <li><strong>🦈 Tolakan Dimakan Hiu:</strong> Jika komentar penonton terlalu aneh, ngawur, atau ditolak AI (<code>gate_open: false</code>), Akamsi akan melempar penonton ke laut dan Hiu Raksasa akan menyantapnya! Atur sensitivitasnya di tab <strong>🎭 Absurd</strong>.</li>
-            <li><strong>☕ Gift Kecil (1–${this.settings.luck.waveTrollDiamondThreshold - 1} koin):</strong> Pengirim langsung memotong antrean ke barisan paling depan (VIP Cut).</li>
-            <li><strong>🌊 Ombak Troll (≥ ${this.settings.luck.waveTrollDiamondThreshold} koin):</strong> Gelombang ombak menyapu dermaga dan mengocok antrean sambil memberi VIP Luck Boost.</li>
-            <li><strong>🌪️ Tornado Sultan (≥ ${this.settings.luck.tornadoDiamondThreshold} koin):</strong> Tornado raksasa menerjang dermaga, menerbangkan &amp; melempar semua antrean ke laut sementara pengirimnya langsung maju jadi VIP!</li>
+            <li><strong>☄️🌊⚡🛸🦈🌪️ Enam efek gift troll:</strong> Hujan Meteor, Ombak Tsunami, Petir Zeus, Penculikan UFO, Pesta Hiu, dan Tornado Sultan. Masing-masing punya animasi yang berbeda.</li>
+            <li><strong>Pengaturan pemicu:</strong> Buka tab <strong>🍀 Keberuntungan</strong>. Pilih mode jumlah koin agar gift apa pun bisa memicu troll, atau mode nama gift agar hanya gift yang kamu tulis yang dapat memicunya.</li>
+            <li><strong>Ambang koin:</strong> Setiap troll punya minimal koin sendiri. Pada mode nama gift, nama gift harus cocok sekaligus mencapai minimal koin. Gift streak dihitung dari nilai koin dikali jumlah pengulangan.</li>
+            <li><strong>VIP Cut:</strong> Gift yang tidak memenuhi aturan troll tetap membuat pengirim maju ke depan antrean.</li>
           </ul>
         </div>
 
