@@ -37,6 +37,7 @@ const CHARACTER_AUTO_VOICE_INDEX: Record<TTSCharacterId, number> = {
   announcer: 1,
   pak_tua: 2,
   bocil: 3,
+  viewer: 4,
 };
 
 export class TTSConnector {
@@ -47,10 +48,10 @@ export class TTSConnector {
   private cancelVersion = 0;
   private currentAudio: HTMLAudioElement | null = null;
   private activeCancel?: () => void;
-  private onSpeakingChange?: (speaking: boolean) => void;
+  private onSpeakingChange?: (speaking: boolean, character?: TTSCharacterId) => void;
   private voicesCache: SpeechSynthesisVoice[] = [];
 
-  constructor(getSettings: () => AppSettings, onSpeakingChange?: (speaking: boolean) => void) {
+  constructor(getSettings: () => AppSettings, onSpeakingChange?: (speaking: boolean, character?: TTSCharacterId) => void) {
     this.getSettings = getSettings;
     this.onSpeakingChange = onSpeakingChange;
 
@@ -156,8 +157,6 @@ export class TTSConnector {
   }
 
   private async drainQueue(): Promise<void> {
-    this.onSpeakingChange?.(true);
-
     try {
       while (this.queue.length > 0) {
         const next = this.queue.shift();
@@ -168,6 +167,8 @@ export class TTSConnector {
           continue;
         }
 
+        const itemCharacter = next.options.character || 'akamsi';
+        this.onSpeakingChange?.(true, itemCharacter);
         const itemCancelVersion = this.cancelVersion;
         try {
           const settings = this.getSettings();
@@ -189,13 +190,12 @@ export class TTSConnector {
         } finally {
           this.activeCancel = undefined;
           next.resolve();
+          this.onSpeakingChange?.(false, itemCharacter);
         }
       }
     } finally {
       this.activeCancel = undefined;
       this.workerRunning = false;
-      this.onSpeakingChange?.(false);
-
       // Covers a new item added as the current worker is finishing.
       if (this.queue.length > 0) this.processQueue();
     }
@@ -269,7 +269,9 @@ export class TTSConnector {
     const profile = settings.tts.profiles?.[character];
     const tuning = EMOTION_TUNING[emotion];
     const chosen = this.chooseVoice(voices, settings, character);
-    const utter = new SpeechSynthesisUtterance(this.prepareBrowserText(text));
+    const utter = new SpeechSynthesisUtterance(
+      options.preserveText ? text : this.prepareBrowserText(text)
+    );
 
     if (chosen) {
       utter.voice = chosen;
