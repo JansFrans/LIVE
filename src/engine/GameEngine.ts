@@ -43,7 +43,7 @@ export class GameEngine {
   private demoRunning = false;
   private demoAbortToken = 0;
   private forcedRarityQueue: FishRarity[] = [];
-  private forcedMysteryCatchCount = 0;
+  private forcedMysteryViewerIds: string[] = [];
 
   private onStateChange?: (phase: GamePhase) => void;
   private onDemoChange?: (running: boolean, label?: string) => void;
@@ -99,7 +99,7 @@ export class GameEngine {
     this.demoRunning = false;
     this.demoAbortToken += 1;
     this.forcedRarityQueue = [];
-    this.forcedMysteryCatchCount = 0;
+    this.forcedMysteryViewerIds = [];
     this.onDemoChange?.(false);
   }
 
@@ -200,13 +200,36 @@ export class GameEngine {
 
   public triggerMysteryFishingTest(username = 'mystery_hunter'): void {
     const clean = username.trim().replace(/^@+/, '') || 'mystery_hunter';
-    this.forcedMysteryCatchCount += 1;
-    this.handleLiveEvent({
-      type: 'chat',
-      username: clean,
-      nickname: clean,
-      comment: 'Aku mau mencari benda misterius di laut malam ini!',
-    });
+    const comment = 'Aku mau mencari benda misterius di laut malam ini!';
+    const existingIndex = this.playerQueue.findIndex(
+      (viewer) => viewer.username.toLowerCase() === clean.toLowerCase()
+    );
+
+    let viewer: ViewerProfile;
+    if (existingIndex >= 0) {
+      viewer = this.playerQueue.splice(existingIndex, 1)[0];
+      viewer.comment = comment;
+    } else {
+      viewer = {
+        id: `v_${this.idCounter++}`,
+        username: clean,
+        nickname: clean,
+        comment,
+        joinedAt: Date.now(),
+      };
+    }
+
+    this.playerQueue.unshift(viewer);
+    this.forcedMysteryViewerIds.push(viewer.id);
+    this.syncSceneQueue();
+    this.refreshHud();
+
+    if (this.phase === 'GATE_QUESTION' && this.currentTurnResolve) {
+      this.currentTurnResolve('vip_interrupt');
+      this.currentTurnResolve = null;
+    } else {
+      this.ensureLoopRunning();
+    }
   }
 
   public triggerSharkRejectionTest(username = 'bocil_aneh', comment = 'asdfghjkl alien kesurupan lele!'): void {
@@ -715,8 +738,9 @@ export class GameEngine {
         // Roll fishing outcome respecting Luck & VIP boost (or Demo forced rarity)
         const forcedRarity = this.forcedRarityQueue.shift();
         let fish: FishItem;
-        if (this.forcedMysteryCatchCount > 0 && this.settings.luck.mysteryPool.length > 0) {
-          this.forcedMysteryCatchCount -= 1;
+        const mysteryViewerIndex = this.forcedMysteryViewerIds.indexOf(activePlayer.id);
+        if (mysteryViewerIndex >= 0 && this.settings.luck.mysteryPool.length > 0) {
+          this.forcedMysteryViewerIds.splice(mysteryViewerIndex, 1);
           const pool = this.settings.luck.mysteryPool;
           fish = pool[Math.floor(Math.random() * pool.length)];
         } else if (forcedRarity) {
