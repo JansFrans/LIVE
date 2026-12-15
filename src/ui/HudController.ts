@@ -28,6 +28,10 @@ export class HudController {
   private bubbleWrapEl = document.getElementById('akamsi-bubble-wrap')!;
   private bubbleTextEl = document.getElementById('akamsi-bubble-text')!;
 
+  private viewerCommentWrapEl = document.getElementById('viewer-comment-wrap')!;
+  private viewerCommentUserEl = document.getElementById('viewer-comment-user')!;
+  private viewerCommentTextEl = document.getElementById('viewer-comment-text')!;
+
   private catchOverlayEl = document.getElementById('catch-overlay')!;
   private catchBannerEl = document.getElementById('catch-banner')!;
   private catchBannerTextEl = document.getElementById('catch-banner-text')!;
@@ -162,6 +166,36 @@ export class HudController {
     if (autoHideMs > 0) {
       this.bubbleTimer = window.setTimeout(() => this.hideSpeechBubble(), autoHideMs);
     }
+  }
+
+  public showViewerComment(username: string, comment: string): void {
+    const cleanComment = comment.trim();
+    if (!cleanComment) return;
+
+    this.viewerCommentUserEl.textContent = `@${username.replace(/^@+/, '')}`;
+    this.viewerCommentTextEl.textContent = cleanComment;
+    this.viewerCommentTextEl.style.fontSize =
+      cleanComment.length > 110 ? '28px' : cleanComment.length > 65 ? '32px' : '36px';
+
+    this.viewerCommentWrapEl.classList.remove('hidden');
+    gsap.killTweensOf(this.viewerCommentWrapEl);
+    gsap.fromTo(
+      this.viewerCommentWrapEl,
+      { scale: 0.86, y: 18, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.3, ease: 'back.out(1.6)' }
+    );
+  }
+
+  public hideViewerComment(): void {
+    if (this.viewerCommentWrapEl.classList.contains('hidden')) return;
+    gsap.killTweensOf(this.viewerCommentWrapEl);
+    gsap.to(this.viewerCommentWrapEl, {
+      scale: 0.96,
+      y: -10,
+      opacity: 0,
+      duration: 0.18,
+      onComplete: () => this.viewerCommentWrapEl.classList.add('hidden'),
+    });
   }
 
   public hideSpeechBubble(): void {
