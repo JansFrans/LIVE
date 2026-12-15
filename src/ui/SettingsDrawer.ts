@@ -1140,9 +1140,11 @@ export class SettingsDrawer {
           <strong>2. Fitur Tolakan &amp; Chaos Gift Troll</strong>
           <ul>
             <li><strong>🦈 Tolakan Dimakan Hiu:</strong> Jika komentar penonton terlalu aneh, ngawur, atau ditolak AI (<code>gate_open: false</code>), Akamsi akan melempar penonton ke laut dan Hiu Raksasa akan menyantapnya! Atur sensitivitasnya di tab <strong>🎭 Absurd</strong>.</li>
-            <li><strong>☄️🌊⚡🛸🦈🌪️ Enam efek gift troll:</strong> Hujan Meteor, Ombak Tsunami, Petir Zeus, Penculikan UFO, Pesta Hiu, dan Tornado Sultan. Masing-masing punya animasi yang berbeda.</li>
-            <li><strong>Pengaturan pemicu:</strong> Buka tab <strong>🍀 Keberuntungan</strong>. Pilih mode jumlah koin agar gift apa pun bisa memicu troll, atau mode nama gift agar hanya gift yang kamu tulis yang dapat memicunya.</li>
-            <li><strong>Ambang koin:</strong> Setiap troll punya minimal koin sendiri. Pada mode nama gift, nama gift harus cocok sekaligus mencapai minimal koin. Gift streak dihitung dari nilai koin dikali jumlah pengulangan.</li>
+            <li><strong>☄️🌊⚡🛸🦈🌪️ Enam troll utama:</strong> Hujan Meteor, Ombak Tsunami, Petir Zeus, Penculikan UFO, Pesta Hiu, dan Tornado Sultan.</li>
+            <li><strong>🧬🤡🪤🧟 Empat troll komedi:</strong> Mutasi Penonton, Akamsi Kena Prank, Jebakan Dermaga, dan Invasi Ikan Zombie.</li>
+            <li><strong>Pilih cara memicu troll:</strong> Di tab <strong>🍀 Keberuntungan</strong>, pilih <strong>Jumlah koin</strong> agar gift apa pun bisa memicu troll, atau <strong>Gift tertentu</strong> lalu pilih Donut, Rose, Coffee, Finger Heart, Perfume, TikTok, atau masukkan nama gift sendiri.</li>
+            <li><strong>Minimal koin:</strong> Setiap troll punya ambang koin yang dapat diatur. Mode gift tertentu juga wajib memenuhi angka minimal tersebut. Gift streak dihitung dari koin per gift dikali jumlah pengulangan.</li>
+            <li><strong>🎁 Mystery Fishing:</strong> Selain ikan dan zonk, kail punya peluang menemukan peti harta karun, bom laut, botol pesan, kunci emas, dan benda misterius. Peluang dan daftar bendanya bisa diubah di tab Keberuntungan.</li>
             <li><strong>VIP Cut:</strong> Gift yang tidak memenuhi aturan troll tetap membuat pengirim maju ke depan antrean.</li>
           </ul>
         </div>
