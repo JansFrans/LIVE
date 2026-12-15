@@ -2,6 +2,7 @@ import {
   ABSURDITY_PRESETS,
   createDefaultSettings,
   DEFAULT_FISH_POOL,
+  DEFAULT_MYSTERY_POOL,
   normalizeRates,
   PROVIDER_PRESETS,
   saveSettings,
@@ -11,6 +12,7 @@ import { GameEngine } from '../engine/GameEngine';
 import {
   AbsurdityLevel,
   AppSettings,
+  FishItem,
   FishRarity,
   LLMProviderPreset,
   TrollType,
@@ -596,36 +598,73 @@ export class SettingsDrawer {
       })
       .join('');
 
-    const trollRulesHtml = this.settings.luck.trollRules
-      .map((rule) => `
-        <div class="fish-category-box troll-rule-card">
-          <div class="section-head-row">
-            <strong>${this.esc(rule.emoji)} ${this.esc(rule.name)}</strong>
-            <label class="field">
-              <span><input type="checkbox" class="troll-enabled" data-troll-id="${rule.id}" ${rule.enabled ? 'checked' : ''} /> Aktif</span>
-            </label>
-          </div>
-          <p class="field-hint">${this.esc(rule.description)}</p>
-          <div class="form-grid">
-            <label class="field">
-              <span>Jenis pemicu</span>
-              <select class="troll-trigger-mode" data-troll-id="${rule.id}">
-                <option value="coins" ${rule.triggerMode === 'coins' ? 'selected' : ''}>Jumlah koin — gift apa saja</option>
-                <option value="gift" ${rule.triggerMode === 'gift' ? 'selected' : ''}>Nama gift tertentu + minimal koin</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Minimal total koin</span>
-              <input type="number" class="troll-min-coins" data-troll-id="${rule.id}" min="1" max="50000" value="${rule.minCoins}" />
-            </label>
-            <label class="field">
-              <span>Nama / kata kunci gift (pisahkan koma)</span>
-              <input type="text" class="troll-keywords" data-troll-id="${rule.id}" value="${this.esc(rule.keywords)}" placeholder="Rose, TikTok, Perfume..." />
-            </label>
-          </div>
-          <p class="field-hint">Mode jumlah koin: semua gift memicu troll saat totalnya mencapai ambang. Mode nama gift: nama gift harus cocok dan total koin juga harus mencapai ambang.</p>
-        </div>
+    const mysteryItemsHtml = this.settings.luck.mysteryPool
+      .map((item, idx) => `
+        <span class="fish-tag">
+          <span>${this.esc(item.emoji)} ${this.esc(item.name)} <small>(${item.rarity})</small></span>
+          <button type="button" class="mystery-item-del" data-idx="${idx}" title="Hapus">×</button>
+        </span>
       `)
+      .join('');
+
+    const trollRulesHtml = this.settings.luck.trollRules
+      .map((rule) => {
+        const keywordLower = (rule.keywords || '').toLowerCase();
+        const selectedGiftPreset = keywordLower.includes('donut') || keywordLower.includes('doughnut')
+          ? 'donut'
+          : keywordLower.includes('rose')
+            ? 'rose'
+            : keywordLower.includes('coffee') || keywordLower.includes('kopi')
+              ? 'coffee'
+              : keywordLower.includes('finger heart')
+                ? 'finger_heart'
+                : keywordLower.includes('perfume')
+                  ? 'perfume'
+                  : keywordLower.includes('tiktok')
+                    ? 'tiktok'
+                    : 'custom';
+        return `
+          <div class="fish-category-box troll-rule-card">
+            <div class="section-head-row">
+              <strong>${this.esc(rule.emoji)} ${this.esc(rule.name)}</strong>
+              <label class="field">
+                <span><input type="checkbox" class="troll-enabled" data-troll-id="${rule.id}" ${rule.enabled ? 'checked' : ''} /> Aktif</span>
+              </label>
+            </div>
+            <p class="field-hint">${this.esc(rule.description)}</p>
+            <div class="form-grid">
+              <label class="field">
+                <span>Pemicu troll</span>
+                <select class="troll-trigger-mode" data-troll-id="${rule.id}">
+                  <option value="coins" ${rule.triggerMode === 'coins' ? 'selected' : ''}>Jumlah koin — gift apa saja</option>
+                  <option value="gift" ${rule.triggerMode === 'gift' ? 'selected' : ''}>Gift tertentu — contoh Donut</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Minimal total koin</span>
+                <input type="number" class="troll-min-coins" data-troll-id="${rule.id}" min="1" max="50000" value="${rule.minCoins}" />
+              </label>
+              <label class="field">
+                <span>Pilih gift TikTok</span>
+                <select class="troll-gift-preset" data-troll-id="${rule.id}" ${rule.triggerMode === 'gift' ? '' : 'disabled'}>
+                  <option value="donut" ${selectedGiftPreset === 'donut' ? 'selected' : ''}>🍩 Donut / Doughnut</option>
+                  <option value="rose" ${selectedGiftPreset === 'rose' ? 'selected' : ''}>🌹 Rose</option>
+                  <option value="coffee" ${selectedGiftPreset === 'coffee' ? 'selected' : ''}>☕ Coffee</option>
+                  <option value="finger_heart" ${selectedGiftPreset === 'finger_heart' ? 'selected' : ''}>🫰 Finger Heart</option>
+                  <option value="perfume" ${selectedGiftPreset === 'perfume' ? 'selected' : ''}>🧴 Perfume</option>
+                  <option value="tiktok" ${selectedGiftPreset === 'tiktok' ? 'selected' : ''}>🎵 TikTok</option>
+                  <option value="custom" ${selectedGiftPreset === 'custom' ? 'selected' : ''}>✏️ Nama gift sendiri</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Nama gift / kata kunci (pisahkan koma)</span>
+                <input type="text" class="troll-keywords" data-troll-id="${rule.id}" value="${this.esc(rule.keywords)}" placeholder="Donut, Doughnut..." />
+              </label>
+            </div>
+            <p class="field-hint">Mode jumlah koin: gift apa pun memicu troll saat total koin mencapai angka di atas. Mode gift: pilih Donut, Rose, dan lainnya atau masukkan nama gift sendiri. Keduanya tetap mengikuti minimal koin.</p>
+          </div>
+        `;
+      })
       .join('');
 
     this.drawerBodyEl.innerHTML = `
@@ -668,6 +707,29 @@ export class SettingsDrawer {
             <span>Ambang Koin VIP Besar</span>
             <input id="vip-threshold" type="number" min="1" max="10000" value="${this.settings.luck.vipBigDiamondThreshold}" />
           </label>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-head-row">
+          <h3>🎁 Mystery Fishing</h3>
+          <button id="btn-reset-mystery-pool" class="btn btn-mini">Reset Default</button>
+        </div>
+        <label class="field">
+          <span>Peluang benda misterius: <strong id="mystery-chance-val">${this.settings.luck.mysteryChancePercent}%</strong></span>
+          <input id="mystery-chance" type="range" min="0" max="50" step="1" value="${this.settings.luck.mysteryChancePercent}" />
+        </label>
+        <p class="field-hint">Selain ikan dan zonk, penonton kadang mendapatkan peti harta karun, bom laut, botol pesan, kunci emas, atau benda misterius lain.</p>
+        <div class="fish-tags">${mysteryItemsHtml}</div>
+        <div class="fish-add-row">
+          <input type="text" class="mystery-add-emoji" value="🎁" maxlength="4" aria-label="Emoji misteri" />
+          <input type="text" class="mystery-add-name" placeholder="Nama benda misterius..." />
+          <select class="mystery-add-rarity" aria-label="Kelangkaan benda">
+            <option value="common">Common</option>
+            <option value="rare" selected>Rare</option>
+            <option value="secret">Secret</option>
+          </select>
+          <button type="button" id="btn-add-mystery" class="btn btn-mini">+ Tambah</button>
         </div>
       </div>
 
@@ -758,13 +820,92 @@ export class SettingsDrawer {
       });
     });
 
+    this.drawerBodyEl.querySelectorAll<HTMLSelectElement>('.troll-trigger-mode').forEach((select) => {
+      select.addEventListener('change', () => {
+        const rule = this.settings.luck.trollRules.find((item) => item.id === select.dataset.trollId);
+        if (!rule) return;
+        rule.triggerMode = select.value === 'gift' ? 'gift' : 'coins';
+        const preset = this.drawerBodyEl.querySelector<HTMLSelectElement>(`.troll-gift-preset[data-troll-id="${rule.id}"]`);
+        if (preset) preset.disabled = rule.triggerMode !== 'gift';
+        this.persist();
+      });
+    });
+
+    this.drawerBodyEl.querySelectorAll<HTMLSelectElement>('.troll-gift-preset').forEach((select) => {
+      select.addEventListener('change', () => {
+        const rule = this.settings.luck.trollRules.find((item) => item.id === select.dataset.trollId);
+        if (!rule || select.value === 'custom') return;
+        const giftKeywords: Record<string, string> = {
+          donut: 'Donut, Doughnut',
+          rose: 'Rose',
+          coffee: 'Coffee',
+          finger_heart: 'Finger Heart',
+          perfume: 'Perfume',
+          tiktok: 'TikTok',
+        };
+        rule.keywords = giftKeywords[select.value] || rule.keywords;
+        const input = this.drawerBodyEl.querySelector<HTMLInputElement>(`.troll-keywords[data-troll-id="${rule.id}"]`);
+        if (input) input.value = rule.keywords;
+        this.persist();
+      });
+    });
+
     this.drawerBodyEl.querySelectorAll<HTMLInputElement>('.troll-keywords').forEach((input) => {
       input.addEventListener('change', () => {
         const rule = this.settings.luck.trollRules.find((item) => item.id === input.dataset.trollId);
         if (!rule) return;
         rule.keywords = input.value.trim();
+        const preset = this.drawerBodyEl.querySelector<HTMLSelectElement>(`.troll-gift-preset[data-troll-id="${rule.id}"]`);
+        if (preset && !/^(donut|doughnut|rose|coffee|kopi|finger heart|perfume|tiktok)$/i.test(rule.keywords)) {
+          preset.value = 'custom';
+        }
         this.persist();
       });
+    });
+
+    document.getElementById('mystery-chance')?.addEventListener('input', (event) => {
+      const value = Math.min(50, Math.max(0, Number((event.target as HTMLInputElement).value) || 0));
+      this.settings.luck.mysteryChancePercent = value;
+      document.getElementById('mystery-chance-val')!.textContent = `${value}%`;
+      this.persist();
+    });
+
+    document.getElementById('btn-add-mystery')?.addEventListener('click', () => {
+      const nameInput = this.drawerBodyEl.querySelector<HTMLInputElement>('.mystery-add-name');
+      const emojiInput = this.drawerBodyEl.querySelector<HTMLInputElement>('.mystery-add-emoji');
+      const rarityInput = this.drawerBodyEl.querySelector<HTMLSelectElement>('.mystery-add-rarity');
+      const name = nameInput?.value.trim();
+      if (!name) return;
+      const rarity = (rarityInput?.value || 'rare') as FishRarity;
+      const color = rarity === 'secret' ? '#a855f7' : rarity === 'rare' ? '#f59e0b' : '#38bdf8';
+      const item: FishItem = {
+        id: `mystery_custom_${Date.now()}`,
+        name,
+        emoji: emojiInput?.value.trim() || '🎁',
+        rarity,
+        color,
+        kind: 'mystery',
+      };
+      this.settings.luck.mysteryPool.push(item);
+      this.persist();
+      this.render();
+    });
+
+    this.drawerBodyEl.querySelectorAll<HTMLButtonElement>('.mystery-item-del').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.idx);
+        if (this.settings.luck.mysteryPool.length > 1) {
+          this.settings.luck.mysteryPool.splice(index, 1);
+          this.persist();
+          this.render();
+        }
+      });
+    });
+
+    document.getElementById('btn-reset-mystery-pool')?.addEventListener('click', () => {
+      this.settings.luck.mysteryPool = structuredClone(DEFAULT_MYSTERY_POOL);
+      this.persist();
+      this.render();
     });
 
     document.getElementById('btn-reset-fish-pool')?.addEventListener('click', () => {
