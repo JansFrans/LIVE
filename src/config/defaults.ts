@@ -115,6 +115,14 @@ export const DEFAULT_FISH_POOL: Record<FishRarity, FishItem[]> = {
     { id: 'zonk_kaleng', name: 'Kaleng Karatan', emoji: '🥫', rarity: 'zonk', color: '#78716c' },
     { id: 'zonk_rumput', name: 'Rumput Laut Kusut', emoji: '🌿', rarity: 'zonk', color: '#4d7c0f' },
     { id: 'zonk_galon', name: 'Tutup Galon Misterius', emoji: '🔵', rarity: 'zonk', color: '#38bdf8' },
+    { id: 'zonk_sendok', name: 'Sendok Bengkok', emoji: '🥄', rarity: 'zonk', color: '#cbd5e1' },
+    { id: 'zonk_botol', name: 'Botol Kecap Kosong', emoji: '🍶', rarity: 'zonk', color: '#a16207' },
+    { id: 'zonk_ban', name: 'Ban Dalam Bocor', emoji: '🛞', rarity: 'zonk', color: '#64748b' },
+    { id: 'zonk_kaus', name: 'Kaus Kaki Sebelah', emoji: '🧦', rarity: 'zonk', color: '#a1a1aa' },
+    { id: 'zonk_spons', name: 'Spons Cuci Piring', emoji: '🧽', rarity: 'zonk', color: '#facc15' },
+    { id: 'zonk_remote', name: 'Remote TV Tanpa Baterai', emoji: '📺', rarity: 'zonk', color: '#475569' },
+    { id: 'zonk_cd', name: 'CD Lagu Bajakan', emoji: '💿', rarity: 'zonk', color: '#94a3b8' },
+    { id: 'zonk_batu', name: 'Batu Kali Premium', emoji: '🪨', rarity: 'zonk', color: '#78716c' },
   ],
   common: [
     { id: 'common_kuwe', name: 'Kuwe Gerong', emoji: '🐟', rarity: 'common', color: '#60a5fa' },
@@ -122,17 +130,35 @@ export const DEFAULT_FISH_POOL: Record<FishRarity, FishItem[]> = {
     { id: 'common_mujair', name: 'Mujair Malam', emoji: '🐠', rarity: 'common', color: '#34d399' },
     { id: 'common_tongkol', name: 'Tongkol Balap', emoji: '🐟', rarity: 'common', color: '#38bdf8' },
     { id: 'common_kembung', name: 'Ikan Kembung', emoji: '🐟', rarity: 'common', color: '#93c5fd' },
+    { id: 'common_bandeng', name: 'Bandeng Tambak', emoji: '🐟', rarity: 'common', color: '#7dd3fc' },
+    { id: 'common_bawal', name: 'Bawal Putih', emoji: '🐠', rarity: 'common', color: '#a5b4fc' },
+    { id: 'common_selar', name: 'Selar Kuning', emoji: '🐟', rarity: 'common', color: '#fbbf24' },
+    { id: 'common_belanak', name: 'Belanak Lincah', emoji: '🐟', rarity: 'common', color: '#86efac' },
+    { id: 'common_baronang', name: 'Baronang Karang', emoji: '🐠', rarity: 'common', color: '#4ade80' },
+    { id: 'common_ekorkuning', name: 'Ekor Kuning', emoji: '🐟', rarity: 'common', color: '#fde047' },
+    { id: 'common_kakapputih', name: 'Kakap Putih', emoji: '🐠', rarity: 'common', color: '#c4b5fd' },
   ],
   rare: [
     { id: 'rare_tuna', name: 'Tuna Sirip Biru', emoji: '🐋', rarity: 'rare', color: '#2563eb' },
     { id: 'rare_manta', name: 'Pari Manta', emoji: '🦈', rarity: 'rare', color: '#818cf8' },
     { id: 'rare_kakap', name: 'Kakap Merah Sultan', emoji: '🐠', rarity: 'rare', color: '#ef4444' },
     { id: 'rare_barakuda', name: 'Barakuda Kilat', emoji: '🐟', rarity: 'rare', color: '#f59e0b' },
+    { id: 'rare_marlin', name: 'Marlin Biru', emoji: '🐟', rarity: 'rare', color: '#0ea5e9' },
+    { id: 'rare_swordfish', name: 'Ikan Todak', emoji: '🗡️', rarity: 'rare', color: '#38bdf8' },
+    { id: 'rare_giant_trevally', name: 'Kuwe Gerong Raksasa', emoji: '🐟', rarity: 'rare', color: '#14b8a6' },
+    { id: 'rare_lobster', name: 'Lobster Batu', emoji: '🦞', rarity: 'rare', color: '#f97316' },
+    { id: 'rare_napoleon', name: 'Napoleon Wrasse', emoji: '🐠', rarity: 'rare', color: '#a78bfa' },
+    { id: 'rare_kakapmacan', name: 'Kakap Macan', emoji: '🐠', rarity: 'rare', color: '#fb7185' },
   ],
   secret: [
     { id: 'secret_hiu', name: 'Hiu Hantu', emoji: '🦈', rarity: 'secret', color: '#94a3b8' },
     { id: 'secret_gurita', name: 'Gurita Pink', emoji: '🐙', rarity: 'secret', color: '#f472b6' },
     { id: 'secret_naga', name: 'Naga Laut', emoji: '🐉', rarity: 'secret', color: '#22c55e' },
+    { id: 'secret_leviathan', name: 'Leviathan Penjaga Laut', emoji: '🐲', rarity: 'secret', color: '#8b5cf6' },
+    { id: 'secret_coelacanth', name: 'Ikan Purba Coelacanth', emoji: '🦴', rarity: 'secret', color: '#0f766e' },
+    { id: 'secret_angler', name: 'Anglerfish Abyss', emoji: '🐡', rarity: 'secret', color: '#f59e0b' },
+    { id: 'secret_kraken', name: 'Kraken Bermata Tiga', emoji: '🐙', rarity: 'secret', color: '#7c3aed' },
+    { id: 'secret_ikanemas', name: 'Ikan Emas Penunggu Laut', emoji: '✨', rarity: 'secret', color: '#eab308' },
   ],
 };
 
@@ -143,6 +169,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     emoji: '☄️',
     description: 'Meteor jatuh dari langit meledak & mengguncang antrean!',
     enabled: true,
+    triggerMode: 'coins',
     minCoins: 25,
     keywords: 'meteor, api, fire, bintang',
   },
@@ -152,6 +179,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     emoji: '🌊',
     description: 'Gelombang air menyapu dermaga dan bikin penonton terpental!',
     enabled: true,
+    triggerMode: 'coins',
     minCoins: 50,
     keywords: 'ombak, tsunami, paus, whale, air',
   },
@@ -161,6 +189,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     emoji: '⚡',
     description: 'Petir menyambar penonton acak di antrean hingga terpental!',
     enabled: true,
+    triggerMode: 'coins',
     minCoins: 80,
     keywords: 'petir, zeus, thunder, listrik',
   },
@@ -170,6 +199,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     emoji: '🛸',
     description: 'Piring terbang UFO menculik 1–3 penonton dari antrean!',
     enabled: true,
+    triggerMode: 'coins',
     minCoins: 120,
     keywords: 'ufo, alien, roket, rocket, galaxy',
   },
@@ -179,6 +209,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     emoji: '🦈',
     description: 'Kawanan hiu melompat menyantap 1–3 penonton di antrean!',
     enabled: true,
+    triggerMode: 'coins',
     minCoins: 160,
     keywords: 'hiu, shark, megalodon',
   },
@@ -188,6 +219,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     emoji: '🌪️',
     description: 'Tornado raksasa menerbangkan SEMUA antrean ke laut!',
     enabled: true,
+    triggerMode: 'coins',
     minCoins: 250,
     keywords: 'tornado, badai, singa, lion, universe',
   },
@@ -198,30 +230,27 @@ export function matchTrollRule(
   coins: number,
   settings: AppSettings
 ): TrollRule | undefined {
-  const rules = (settings.luck.trollRules || DEFAULT_TROLL_RULES).filter((r) => r.enabled);
-  const lowerGift = giftName.toLowerCase();
+  const lowerGift = giftName.trim().toLowerCase();
+  const rules = (settings.luck.trollRules || DEFAULT_TROLL_RULES)
+    .filter((rule) => {
+      if (!rule.enabled || coins < Math.max(1, Number(rule.minCoins) || 1)) return false;
+      if (rule.triggerMode !== 'gift') return true;
 
-  // 1. Check highest coin threshold matched first
-  const byCoins = [...rules]
-    .filter((r) => coins >= r.minCoins)
-    .sort((a, b) => b.minCoins - a.minCoins);
-  if (byCoins.length > 0) {
-    return byCoins[0];
-  }
+      const giftKeys = (rule.keywords || '')
+        .split(/[;,\n]+/)
+        .map((key) => key.trim().toLowerCase())
+        .filter(Boolean);
 
-  // 2. Fallback: match explicit gift keyword when diamonds are at least 10
-  if (coins >= 10) {
-    const byKeyword = rules.find((r) =>
-      r.keywords
-        .split(',')
-        .map((k) => k.trim().toLowerCase())
-        .filter(Boolean)
-        .some((k) => lowerGift.includes(k))
-    );
-    if (byKeyword) return byKeyword;
-  }
+      return giftKeys.some((key) => lowerGift.includes(key) || key.includes(lowerGift));
+    })
+    .sort((a, b) => {
+      const coinDifference = b.minCoins - a.minCoins;
+      if (coinDifference !== 0) return coinDifference;
+      // A specifically selected gift wins over a general coin rule at the same threshold.
+      return a.triggerMode === 'gift' ? -1 : 1;
+    });
 
-  return undefined;
+  return rules[0];
 }
 
 export function createDefaultSettings(): AppSettings {
@@ -292,6 +321,31 @@ export function createDefaultStats(): SecretStats {
   };
 }
 
+function mergeFishPool(
+  rarity: FishRarity,
+  savedItems: unknown,
+  defaultItems: FishItem[]
+): FishItem[] {
+  if (!Array.isArray(savedItems) || savedItems.length === 0) {
+    return defaultItems;
+  }
+
+  const validSaved = savedItems.filter(
+    (item): item is FishItem =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      typeof (item as FishItem).id === 'string' &&
+      typeof (item as FishItem).name === 'string' &&
+      (item as FishItem).rarity === rarity
+  );
+  const savedIds = new Set(validSaved.map((item) => item.id));
+  // Keep the user's saved/custom fish and append newly added defaults on upgrade.
+  return [
+    ...validSaved,
+    ...defaultItems.filter((item) => !savedIds.has(item.id)),
+  ];
+}
+
 export function loadSettings(): AppSettings {
   const def = createDefaultSettings();
   try {
@@ -323,10 +377,10 @@ export function loadSettings(): AppSettings {
             })
           : def.luck.trollRules,
         fishPool: {
-          zonk: parsed.luck?.fishPool?.zonk?.length ? parsed.luck.fishPool.zonk : def.luck.fishPool.zonk,
-          common: parsed.luck?.fishPool?.common?.length ? parsed.luck.fishPool.common : def.luck.fishPool.common,
-          rare: parsed.luck?.fishPool?.rare?.length ? parsed.luck.fishPool.rare : def.luck.fishPool.rare,
-          secret: parsed.luck?.fishPool?.secret?.length ? parsed.luck.fishPool.secret : def.luck.fishPool.secret,
+          zonk: mergeFishPool('zonk', parsed.luck?.fishPool?.zonk, def.luck.fishPool.zonk),
+          common: mergeFishPool('common', parsed.luck?.fishPool?.common, def.luck.fishPool.common),
+          rare: mergeFishPool('rare', parsed.luck?.fishPool?.rare, def.luck.fishPool.rare),
+          secret: mergeFishPool('secret', parsed.luck?.fishPool?.secret, def.luck.fishPool.secret),
         },
       },
       rhythm: { ...def.rhythm, ...(parsed.rhythm || {}) },
