@@ -403,7 +403,7 @@ function mergeFishPool(
 }
 
 function mergeMysteryPool(savedItems: unknown, defaultItems: FishItem[]): FishItem[] {
-  if (!Array.isArray(savedItems) || savedItems.length === 0) return defaultItems;
+  if (!Array.isArray(savedItems)) return defaultItems;
   const validSaved = savedItems.filter(
     (item): item is FishItem =>
       Boolean(item) &&
@@ -412,11 +412,7 @@ function mergeMysteryPool(savedItems: unknown, defaultItems: FishItem[]): FishIt
       typeof (item as FishItem).name === 'string' &&
       (item as FishItem).kind === 'mystery'
   );
-  const savedIds = new Set(validSaved.map((item) => item.id));
-  return [
-    ...validSaved,
-    ...defaultItems.filter((item) => !savedIds.has(item.id)),
-  ];
+  return validSaved.length > 0 ? validSaved : defaultItems;
 }
 
 export function loadSettings(): AppSettings {
