@@ -104,6 +104,7 @@ export interface TrollRule {
   emoji: string;
   description: string;
   enabled: boolean;
+  triggerMode: 'coins' | 'gift';
   minCoins: number;
   keywords: string;
 }
@@ -156,7 +157,7 @@ export interface ViewerProfile {
   comment?: string;
   isVip?: boolean;
   isBigVip?: boolean;
-  chaosKind?: Extract<TrollType, 'wave' | 'tornado'>;
+  chaosKind?: TrollType;
   giftName?: string;
   diamondValue?: number;
   joinedAt: number;
