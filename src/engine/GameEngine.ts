@@ -219,6 +219,14 @@ export class GameEngine {
       };
     }
 
+    // The simulator must test the mystery catch itself, not a pending gift event.
+    viewer.isVip = false;
+    viewer.isBigVip = false;
+    viewer.chaosKind = undefined;
+    viewer.giftName = undefined;
+    viewer.diamondValue = undefined;
+    viewer.comment = comment;
+
     this.playerQueue.unshift(viewer);
     this.forcedMysteryViewerIds.push(viewer.id);
     this.syncSceneQueue();
@@ -712,6 +720,7 @@ export class GameEngine {
 
         if (rejectedToShark) {
           this.playerQueue.shift();
+          this.forcedMysteryViewerIds = this.forcedMysteryViewerIds.filter((id) => id !== player.id);
           this.hud.hideSpeechBubble();
           this.syncSceneQueue();
           this.refreshHud();
