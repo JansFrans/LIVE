@@ -226,14 +226,14 @@ export class LLMConnector {
     try {
       const obj = JSON.parse(jsonMatch[0]);
       const speech = trimSpeech(String(obj.speech_bubble || obj.tts_voice_line || ''), 16);
-      const tts = String(obj.tts_voice_line || speech || '').trim();
+      // The visible speech bubble is the single source of truth for spoken dialogue.
       if (!speech) return null;
 
       return {
         event_type: obj.event_type || ctx.eventType,
         target_user: String(obj.target_user || formatUser(ctx.username)),
         speech_bubble: speech,
-        tts_voice_line: tts || speech,
+        tts_voice_line: speech,
         banner_notification: String(obj.banner_notification || ''),
         gate_open: typeof obj.gate_open === 'boolean' ? obj.gate_open : ctx.eventType !== 'queue_ask',
         fishing_result: ctx.fish
