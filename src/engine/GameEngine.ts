@@ -43,6 +43,7 @@ export class GameEngine {
   private demoRunning = false;
   private demoAbortToken = 0;
   private forcedRarityQueue: FishRarity[] = [];
+  private forcedMysteryCatchCount = 0;
 
   private onStateChange?: (phase: GamePhase) => void;
   private onDemoChange?: (running: boolean, label?: string) => void;
@@ -98,6 +99,7 @@ export class GameEngine {
     this.demoRunning = false;
     this.demoAbortToken += 1;
     this.forcedRarityQueue = [];
+    this.forcedMysteryCatchCount = 0;
     this.onDemoChange?.(false);
   }
 
@@ -194,6 +196,17 @@ export class GameEngine {
       if (this.phase === 'IDLE_WAITING' && this.playerQueue.length === 0) return;
       await new Promise<void>((r) => window.setTimeout(r, 350));
     }
+  }
+
+  public triggerMysteryFishingTest(username = 'mystery_hunter'): void {
+    const clean = username.trim().replace(/^@+/, '') || 'mystery_hunter';
+    this.forcedMysteryCatchCount += 1;
+    this.handleLiveEvent({
+      type: 'chat',
+      username: clean,
+      nickname: clean,
+      comment: 'Aku mau mencari benda misterius di laut malam ini!',
+    });
   }
 
   public triggerSharkRejectionTest(username = 'bocil_aneh', comment = 'asdfghjkl alien kesurupan lele!'): void {
@@ -702,7 +715,11 @@ export class GameEngine {
         // Roll fishing outcome respecting Luck & VIP boost (or Demo forced rarity)
         const forcedRarity = this.forcedRarityQueue.shift();
         let fish: FishItem;
-        if (forcedRarity) {
+        if (this.forcedMysteryCatchCount > 0 && this.settings.luck.mysteryPool.length > 0) {
+          this.forcedMysteryCatchCount -= 1;
+          const pool = this.settings.luck.mysteryPool;
+          fish = pool[Math.floor(Math.random() * pool.length)];
+        } else if (forcedRarity) {
           const pool = this.settings.luck.fishPool[forcedRarity];
           fish = pool[Math.floor(Math.random() * pool.length)];
         } else {
