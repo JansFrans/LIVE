@@ -14,6 +14,34 @@ export type LLMProviderPreset = 'gemini' | 'openai' | 'groq' | 'deepseek' | 'oll
 
 export type TTSMode = 'browser' | 'custom_api';
 
+export type TTSCharacterId = 'akamsi' | 'announcer' | 'pak_tua' | 'bocil';
+export type TTSEmotion =
+  | 'neutral'
+  | 'friendly'
+  | 'mischievous'
+  | 'shocked'
+  | 'excited'
+  | 'dramatic'
+  | 'sleepy'
+  | 'dry';
+
+export type TTSPriority = 'low' | 'normal' | 'high' | 'critical';
+
+export interface TTSCharacterProfile {
+  // Empty voiceName lets the app choose an available Indonesian voice automatically.
+  voiceName: string;
+  // Multipliers applied to the global rate and pitch controls.
+  rate: number;
+  pitch: number;
+}
+
+export interface TTSSpeakOptions {
+  character?: TTSCharacterId;
+  emotion?: TTSEmotion;
+  priority?: TTSPriority;
+  maxQueueAgeMs?: number;
+}
+
 export type AbsurdityLevel = 1 | 2 | 3 | 4;
 
 export type WSStatus = 'disconnected' | 'connecting' | 'connected';
@@ -49,10 +77,12 @@ export interface LLMSettings {
 
 export interface TTSSettings {
   mode: TTSMode;
+  // Legacy/global voice selection is kept for backward compatibility and Akamsi.
   voiceName: string;
   rate: number;
   pitch: number;
   volume: number;
+  profiles: Record<TTSCharacterId, TTSCharacterProfile>;
   customEndpoint: string;
   customApiKey: string;
   customModel: string;
