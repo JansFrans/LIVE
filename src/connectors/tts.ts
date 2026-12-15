@@ -107,7 +107,6 @@ export class TTSConnector {
     if (!clean) return Promise.resolve();
 
     return new Promise((resolve) => {
-      const priority = options.priority || 'normal';
       this.queue.push({
         text: clean,
         options,
