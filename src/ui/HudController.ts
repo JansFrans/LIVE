@@ -54,6 +54,7 @@ export class HudController {
   private confettiCtx = this.confettiCanvas.getContext('2d')!;
   private confettiPieces: ConfettiPiece[] = [];
   private confettiActive = false;
+  private outputPixelRatio = 1;
 
   private bannerTimer: number | null = null;
   private bubbleTimer: number | null = null;
@@ -61,7 +62,21 @@ export class HudController {
   constructor() {
     this.confettiCanvas.width = 1080;
     this.confettiCanvas.height = 1920;
+    this.setOutputPixelRatio(window.devicePixelRatio || 1);
     this.animateConfetti();
+  }
+
+  public setOutputPixelRatio(pixelRatio: number): void {
+    const safePixelRatio = Math.min(
+      2,
+      Math.max(1, Number.isFinite(pixelRatio) ? pixelRatio : 1)
+    );
+    if (Math.abs(this.outputPixelRatio - safePixelRatio) < 0.001) return;
+
+    this.outputPixelRatio = safePixelRatio;
+    this.confettiCanvas.width = Math.round(1080 * safePixelRatio);
+    this.confettiCanvas.height = Math.round(1920 * safePixelRatio);
+    this.confettiCtx.setTransform(safePixelRatio, 0, 0, safePixelRatio, 0, 0);
   }
 
   public updateGiftTierPanel(rules: TrollRule[]): void {
