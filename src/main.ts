@@ -75,7 +75,7 @@ function bootstrap(): void {
   drawer = new SettingsDrawer(settings, engine, ws);
 
   // Only the game page owns TikFinity, Three.js and TTS. The separate Control Center
-  // sends commands to this single live instance through a same-origin BroadcastChannel.
+  // sends commands to this one live instance through the local Vite HTTP/SSE relay.
   const controlBridge = new GameControlBridge(engine, ws);
   window.addEventListener('pagehide', () => controlBridge.destroy(), { once: true });
 
