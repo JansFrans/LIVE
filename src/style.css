@@ -13,8 +13,10 @@ html,
 body {
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
-  background: #040916;
+  background: #081632;
   font-family: var(--font-ui);
   color: #f8fafc;
   user-select: none;
@@ -23,11 +25,15 @@ body {
 #app {
   width: 100vw;
   height: 100vh;
+  width: 100dvw;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: radial-gradient(circle at center, #0c1b3a 0%, #030712 100%);
+  background: #081632;
 }
 
 /* Scales virtual 1080x1920 cleanly inside any browser window, zero border at 9:16 OBS capture */
@@ -37,7 +43,7 @@ body {
   height: 1920px;
   transform-origin: center center;
   flex-shrink: 0;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+  box-shadow: none;
 }
 
 #stage {
@@ -52,8 +58,8 @@ body {
 #confetti-canvas {
   position: absolute;
   inset: 0;
-  width: 1080px;
-  height: 1920px;
+  width: 100%;
+  height: 100%;
   display: block;
 }
 
@@ -295,10 +301,10 @@ body {
 .viewer-comment-wrap {
   position: absolute;
   top: 390px;
-  left: 100px;
+  left: 64px;
   z-index: 27;
-  width: 880px;
-  max-width: calc(100% - 200px);
+  width: 660px;
+  max-width: calc(100% - 420px);
   transform-origin: top center;
   pointer-events: none;
 }
@@ -339,8 +345,9 @@ body {
 
 .viewer-comment-text {
   width: 100%;
-  max-height: 245px;
-  overflow: hidden;
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: none;
   color: #111827;
   font-family: var(--font-display);
   font-size: 36px;
@@ -358,6 +365,7 @@ body {
   position: absolute;
   z-index: 28;
   width: 500px;
+  max-width: calc(100% - 72px);
   pointer-events: none;
   transform-origin: bottom right;
 }
@@ -393,6 +401,7 @@ body {
   line-height: 1.2;
   color: #111827;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .akamsi-bubble-tail {
@@ -527,6 +536,8 @@ body {
   left: 34px;
   bottom: 220px;
   z-index: 25;
+  max-width: calc(100% - 68px);
+  white-space: nowrap;
   background: rgba(11, 20, 42, 0.9);
   border: 3px solid #facc15;
   border-radius: 999px;
@@ -544,6 +555,7 @@ body {
   right: 34px;
   bottom: 84px;
   z-index: 25;
+  max-width: calc(100% - 68px);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -587,6 +599,8 @@ body {
   color: #e2e8f0;
   padding: 6px 20px;
   border-radius: 999px;
+  max-width: calc(100% - 40px);
+  text-align: center;
   font-size: 22px;
   font-weight: 600;
 }
@@ -1108,10 +1122,16 @@ body {
   right: 26px;
   z-index: 29;
   width: 302px;
+  max-width: calc(100% - 40px);
+  max-height: 1180px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
   padding: 7px;
   border: 1px solid rgba(96, 165, 250, 0.42);
   border-radius: 15px;
-  background: rgba(5, 16, 37, 0.94);
+  background: rgba(5, 16, 37, 0.96);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   pointer-events: none;
   transform-origin: top right;
@@ -1126,7 +1146,7 @@ body {
 .gift-tier-row {
   min-height: 47px;
   display: grid;
-  grid-template-columns: 101px minmax(0, 1fr);
+  grid-template-columns: minmax(86px, 101px) minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 6px 7px;
@@ -1161,9 +1181,10 @@ body {
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 700;
-  line-height: 1.03;
+  line-height: 1.08;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .gift-tier-emoji {
@@ -1192,4 +1213,31 @@ body {
 .gift-tier-row--gift {
   border-color: rgba(192, 132, 252, 0.46);
   background: rgba(76, 29, 149, 0.24);
+}
+
+
+/* Keep small overlay labels readable and the gift panel inside the portrait stage. */
+.gift-tier-panel::-webkit-scrollbar,
+.viewer-comment-text::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .gift-tier-panel {
+    width: 286px;
+  }
+
+  .gift-tier-row {
+    grid-template-columns: minmax(78px, 92px) minmax(0, 1fr);
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .gift-tier-range {
+    font-size: 15px;
+  }
+
+  .gift-tier-effect {
+    font-size: 14px;
+  }
 }
