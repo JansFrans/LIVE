@@ -7,20 +7,22 @@ import { HudController } from './ui/HudController';
 import { SettingsDrawer } from './ui/SettingsDrawer';
 import { GameControlBridge } from './controlBridge';
 
-function getOutputPixelRatio(): number {
-  // Keep the live render sharp on HiDPI displays without creating an excessive GPU buffer.
-  return Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+function getOutputPixelRatio(stageScale: number): number {
+  // Match the canvas backing buffer to the stage's physical output size.
+  // The 2x cap keeps GPU memory usage predictable for a live browser source.
+  return Math.min(2, Math.max(0.5, stageScale * (window.devicePixelRatio || 1)));
 }
 
-function updateStageScale(): void {
+function updateStageScale(): number {
   const app = document.getElementById('app');
   const wrapper = document.getElementById('stage-wrapper');
-  if (!wrapper) return;
+  if (!wrapper) return 1;
 
   const viewportWidth = app?.clientWidth || window.innerWidth;
   const viewportHeight = app?.clientHeight || window.innerHeight;
   const scale = Math.min(viewportWidth / 1080, viewportHeight / 1920);
   wrapper.style.transform = `scale(${scale})`;
+  return scale;
 }
 
 function bootstrap(): void {
@@ -36,8 +38,8 @@ function bootstrap(): void {
   scene.setAnimationSpeed(settings.rhythm.animationSpeed);
 
   const updateViewport = (): void => {
-    updateStageScale();
-    const pixelRatio = getOutputPixelRatio();
+    const stageScale = updateStageScale();
+    const pixelRatio = getOutputPixelRatio(stageScale);
     scene.setOutputPixelRatio(pixelRatio);
     hud.setOutputPixelRatio(pixelRatio);
   };
