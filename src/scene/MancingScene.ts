@@ -126,7 +126,7 @@ export class MancingScene {
   public setOutputPixelRatio(pixelRatio: number): void {
     const safePixelRatio = Math.min(
       2,
-      Math.max(1, Number.isFinite(pixelRatio) ? pixelRatio : 1)
+      Math.max(0.5, Number.isFinite(pixelRatio) ? pixelRatio : 1)
     );
     if (Math.abs(this.renderer.getPixelRatio() - safePixelRatio) < 0.001) return;
 
