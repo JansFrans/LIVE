@@ -692,8 +692,8 @@ body {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgba(2, 6, 23, 0.72);
-  backdrop-filter: blur(6px);
+  background: transparent;
+  backdrop-filter: none;
   display: flex;
   justify-content: flex-end;
 }
@@ -1100,7 +1100,7 @@ body {
 
 
 /* =====================================================================
-   LIVE GIFT TIER PANEL (right side of the vertical stream stage)
+   LIVE GIFT TIER PANEL (compact list only, positioned by HUD settings)
    ===================================================================== */
 .gift-tier-panel {
   position: absolute;
@@ -1108,52 +1108,13 @@ body {
   right: 26px;
   z-index: 29;
   width: 302px;
-  padding: 17px 15px 13px;
-  border: 2px solid rgba(96, 165, 250, 0.62);
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.23), transparent 42%),
-    linear-gradient(155deg, rgba(7, 22, 48, 0.96), rgba(8, 14, 31, 0.91));
-  box-shadow:
-    0 12px 36px rgba(0, 0, 0, 0.5),
-    inset 0 0 22px rgba(59, 130, 246, 0.1);
-  backdrop-filter: blur(12px);
+  padding: 7px;
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  border-radius: 15px;
+  background: rgba(5, 16, 37, 0.94);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   pointer-events: none;
-}
-
-.gift-tier-heading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 12px;
-  text-align: center;
-}
-
-.gift-tier-kicker {
-  color: #7dd3fc;
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-}
-
-.gift-tier-heading strong {
-  color: #fef08a;
-  font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: 0.35px;
-  text-shadow: 0 3px 0 rgba(120, 53, 15, 0.7), 0 5px 14px rgba(0, 0, 0, 0.55);
-}
-
-.gift-tier-heading small {
-  margin-top: 3px;
-  color: #cbd5e1;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
+  transform-origin: top right;
 }
 
 .gift-tier-list {
@@ -1163,15 +1124,15 @@ body {
 }
 
 .gift-tier-row {
-  min-height: 42px;
+  min-height: 47px;
   display: grid;
-  grid-template-columns: 91px minmax(0, 1fr);
+  grid-template-columns: 101px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 6px 7px;
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 10px;
-  background: rgba(15, 30, 57, 0.78);
+  background: rgba(15, 30, 57, 0.9);
 }
 
 .gift-tier-range {
@@ -1179,9 +1140,9 @@ body {
   align-items: center;
   justify-content: center;
   min-height: 29px;
-  padding: 3px 4px;
+  padding: 4px 3px;
   border-radius: 7px;
-  background: rgba(37, 99, 235, 0.22);
+  background: linear-gradient(135deg, rgba(30, 64, 175, 0.68), rgba(15, 40, 83, 0.92));
   color: #bae6fd;
   font-family: var(--font-display);
   font-size: 17px;
@@ -1195,12 +1156,12 @@ body {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: #f8fafc;
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.03;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
@@ -1215,38 +1176,15 @@ body {
 }
 
 .gift-tier-row--vip {
-  border-color: rgba(250, 204, 21, 0.62);
-  background: linear-gradient(100deg, rgba(120, 83, 13, 0.42), rgba(15, 30, 57, 0.82));
+  border-color: rgba(250, 204, 21, 0.66);
+  background: linear-gradient(100deg, rgba(120, 83, 13, 0.4), rgba(15, 30, 57, 0.9));
 }
 
 .gift-tier-row--vip .gift-tier-range {
-  background: rgba(202, 138, 4, 0.28);
+  background: linear-gradient(135deg, rgba(146, 104, 21, 0.95), rgba(81, 56, 12, 0.9));
   color: #fde68a;
 }
 
 .gift-tier-row--vip .gift-tier-effect {
   color: #fef3c7;
-}
-
-.gift-tier-row--gift {
-  border-color: rgba(192, 132, 252, 0.42);
-  background: rgba(76, 29, 149, 0.25);
-}
-
-.gift-tier-extra-label {
-  padding: 7px 2px 1px;
-  color: #d8b4fe;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  text-align: center;
-}
-
-.gift-tier-footer {
-  margin-top: 10px;
-  color: #cbd5e1;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.35;
-  text-align: center;
 }
