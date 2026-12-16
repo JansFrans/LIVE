@@ -444,7 +444,8 @@ export class HudController {
 
   public updateProjections(items: NameplateProjection[], akamsiPos: { x: number; y: number }): void {
     // Anchor Akamsi speech bubble right below GERBANG MANCING sign, pointing at Akamsi's face
-    const bx = Math.max(36, Math.min(480, akamsiPos.x - 535));
+    // Keep the speech bubble in the left lane so it does not cover the right-side gift guide.
+    const bx = Math.max(36, Math.min(210, akamsiPos.x - 535));
     const by = Math.max(790, Math.min(1060, akamsiPos.y - 35));
     this.bubbleWrapEl.style.left = `${bx}px`;
     this.bubbleWrapEl.style.top = `${by}px`;
