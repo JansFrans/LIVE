@@ -2,7 +2,6 @@ import './control.css';
 import { loadSettings, saveSettings, PROVIDER_PRESETS } from './config/defaults';
 import { AppSettings, TrollType } from './types';
 
-const CHANNEL_NAME = 'mancing-malam-control';
 const events = new EventSource('/__mancing/control-events');
 
 let settings: AppSettings = loadSettings();
