@@ -119,7 +119,20 @@ export class MancingScene {
     this.buildBoat();
     this.buildAkamsi();
 
+    this.setOutputPixelRatio(window.devicePixelRatio || 1);
     this.animate();
+  }
+
+  public setOutputPixelRatio(pixelRatio: number): void {
+    const safePixelRatio = Math.min(
+      2,
+      Math.max(1, Number.isFinite(pixelRatio) ? pixelRatio : 1)
+    );
+    if (Math.abs(this.renderer.getPixelRatio() - safePixelRatio) < 0.001) return;
+
+    this.renderer.setPixelRatio(safePixelRatio);
+    // Keep the 1080x1920 scene coordinates; only increase the backing-buffer density.
+    this.renderer.setSize(1080, 1920, false);
   }
 
   public setAnimationSpeed(speed: number): void {
