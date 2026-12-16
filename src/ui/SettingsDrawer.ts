@@ -154,8 +154,9 @@ export class SettingsDrawer {
         </div>
         <div class="btn-row">
           <button id="btn-sim-send-chat" class="btn btn-primary">Kirim Komen</button>
-          <button id="btn-sim-add-5" class="btn btn-secondary">+5 Antrean Dummy</button>
+          <button id="btn-sim-add-5" class="btn btn-secondary">+5 Dummy (Auto Komen)</button>
           <button id="btn-sim-mystery" class="btn btn-pink">🎁 Test Mystery Fishing</button>
+          <p class="field-hint full-span">Dummy akan menunggu dipanggil Akamsi, lalu mengirim komentar acak, dibacakan dengan suara penonton, dan dijawab Akamsi. Komentar dummy ini simulasi hiburan, bukan komentar LIVE sungguhan.</p>
           <button id="btn-sim-shark-reject" class="btn btn-danger">🦈 Test Tolakan (Dimakan Hiu)</button>
         </div>
       </div>
