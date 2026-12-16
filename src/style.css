@@ -1216,28 +1216,8 @@ body {
 }
 
 
-/* Keep small overlay labels readable and the gift panel inside the portrait stage. */
+/* Hide native scrollbars while retaining scroll access for long comments/rule lists. */
 .gift-tier-panel::-webkit-scrollbar,
 .viewer-comment-text::-webkit-scrollbar {
   display: none;
-}
-
-@media (max-width: 700px) {
-  .gift-tier-panel {
-    width: 286px;
-  }
-
-  .gift-tier-row {
-    grid-template-columns: minmax(78px, 92px) minmax(0, 1fr);
-    gap: 6px;
-    padding: 5px;
-  }
-
-  .gift-tier-range {
-    font-size: 15px;
-  }
-
-  .gift-tier-effect {
-    font-size: 14px;
-  }
 }
