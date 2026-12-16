@@ -159,10 +159,14 @@ export class HudController {
   }
 
   public updateGiftTierPanelLayout(settings: GiftPanelSettings): void {
-    const top = Math.min(1650, Math.max(0, Number(settings.top) || 0));
-    const right = Math.min(780, Math.max(0, Number(settings.right) || 0));
     const scalePercent = Math.min(150, Math.max(50, Number(settings.scale) || 100));
     const scale = scalePercent / 100;
+    const panelWidth = this.giftTierPanelEl.offsetWidth || 302;
+    const panelHeight = Math.min(1180, this.giftTierPanelEl.scrollHeight || 1180);
+    const maxTop = Math.max(24, 1920 - panelHeight * scale - 24);
+    const maxRight = Math.max(24, 1080 - panelWidth * scale - 24);
+    const top = Math.min(maxTop, Math.max(24, Number(settings.top) || 24));
+    const right = Math.min(maxRight, Math.max(24, Number(settings.right) || 24));
 
     this.giftTierPanelEl.style.top = `${top}px`;
     this.giftTierPanelEl.style.right = `${right}px`;
