@@ -96,7 +96,8 @@ export class MancingScene {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // LIVE output is 1080x1920; render at native pixel ratio to avoid a 2x GPU buffer.
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(1080, 1920, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
