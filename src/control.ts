@@ -3,7 +3,7 @@ import { loadSettings, saveSettings, PROVIDER_PRESETS } from './config/defaults'
 import { AppSettings, TrollType } from './types';
 
 const CHANNEL_NAME = 'mancing-malam-control';
-const channel = new BroadcastChannel(CHANNEL_NAME);
+const events = new EventSource('/__mancing/control-events');
 
 let settings: AppSettings = loadSettings();
 let receivedGameSettings = false;
@@ -31,7 +31,17 @@ function escapeHtml(value: unknown): string {
 }
 
 function send(type: string, payload: Record<string, unknown> = {}): void {
-  channel.postMessage({ type, payload });
+  void fetch('/__mancing/control-command', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, payload }),
+  }).then((response) => {
+    if (!response.ok) throw new Error('Server Control Center tidak merespons.');
+  }).catch((error) => {
+    gameOnline = false;
+    updateGameStatus();
+    text('save-status', error instanceof Error ? error.message : 'Gagal mengirim perintah ke game.');
+  });
 }
 
 function saveAndApply(): void {
@@ -331,8 +341,13 @@ function bindActions(): void {
   });
 }
 
-channel.onmessage = (event: MessageEvent<{ type?: string; payload?: Record<string, unknown> }>) => {
-  const message = event.data;
+events.onmessage = (event: MessageEvent<string>) => {
+  let message: { type?: string; payload?: Record<string, unknown> };
+  try {
+    message = JSON.parse(event.data);
+  } catch {
+    return;
+  }
   if (!message || typeof message.type !== 'string') return;
 
   if (message.type === 'game:state') {
@@ -366,18 +381,16 @@ channel.onmessage = (event: MessageEvent<{ type?: string; payload?: Record<strin
 bindSettings();
 bindActions();
 renderSettings();
-send('control:hello');
 const helloTimer = window.setInterval(() => {
   if (!gameOnline || Date.now() - lastGameSeen > 3500) {
     gameOnline = false;
     updateGameStatus();
-    send('control:hello');
   }
 }, 1500);
 
 window.addEventListener('pagehide', () => {
   window.clearInterval(helloTimer);
-  channel.close();
+  events.close();
 }, { once: true });
 
 updateGameStatus();
