@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { FishItem, SecretStats, TrollRule, TrollType } from '../types';
+import { FishItem, GiftPanelSettings, SecretStats, TrollRule, TrollType } from '../types';
 import { NameplateProjection } from '../scene/MancingScene';
 import { hashColorForName } from '../scene/textures';
 
@@ -20,6 +20,7 @@ export class HudController {
   private boatCountEl = document.getElementById('hud-boat-count')!;
   private secretTotalEl = document.getElementById('hud-secret-total')!;
   private secretBreakdownEl = document.getElementById('hud-secret-breakdown')!;
+  private giftTierPanelEl = document.getElementById('gift-tier-panel')!;
   private giftTierListEl = document.getElementById('gift-tier-list')!;
 
   private eventBannerEl = document.getElementById('event-banner')!;
@@ -67,10 +68,6 @@ export class HudController {
     const enabledCoinRules = rules
       .filter((rule) => rule.enabled && rule.triggerMode === 'coins' && Number(rule.minCoins) > 0)
       .sort((a, b) => Number(a.minCoins) - Number(b.minCoins));
-    const enabledGiftRules = rules
-      .filter((rule) => rule.enabled && rule.triggerMode === 'gift' && Number(rule.minCoins) > 0)
-      .sort((a, b) => Number(a.minCoins) - Number(b.minCoins));
-
     this.giftTierListEl.innerHTML = '';
 
     type TierRow = { range: string; emoji: string; name: string; className?: string };
@@ -128,28 +125,18 @@ export class HudController {
     };
 
     rows.forEach(appendRow);
+  }
 
-    if (enabledGiftRules.length) {
-      const extraLabel = document.createElement('div');
-      extraLabel.className = 'gift-tier-extra-label';
-      extraLabel.textContent = '🎁 GIFT KHUSUS';
-      this.giftTierListEl.append(extraLabel);
+  public updateGiftTierPanelLayout(settings: GiftPanelSettings): void {
+    const top = Math.min(1650, Math.max(0, Number(settings.top) || 0));
+    const right = Math.min(780, Math.max(0, Number(settings.right) || 0));
+    const scalePercent = Math.min(150, Math.max(50, Number(settings.scale) || 100));
+    const scale = scalePercent / 100;
 
-      enabledGiftRules.forEach((rule) => {
-        const keywords = (rule.keywords || '')
-          .split(/[;,\n]+/)
-          .map((keyword) => keyword.trim())
-          .filter(Boolean)
-          .slice(0, 2)
-          .join(' / ');
-        appendRow({
-          range: Math.max(1, Number(rule.minCoins)) + '+ • ' + (keywords || 'GIFT PILIHAN'),
-          emoji: rule.emoji,
-          name: rule.name,
-          className: 'gift-tier-row--gift',
-        });
-      });
-    }
+    this.giftTierPanelEl.style.top = `${top}px`;
+    this.giftTierPanelEl.style.right = `${right}px`;
+    this.giftTierPanelEl.style.transform = `scale(${scale})`;
+    this.giftTierPanelEl.style.transformOrigin = 'top right';
   }
 
   public updateCounters(queueTotal: number, visibleCount: number, boatCount: number, secrets: SecretStats): void {
