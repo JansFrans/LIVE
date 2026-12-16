@@ -4,6 +4,10 @@ import { FishItem } from '../types';
 export function createFish3DModel(fish: FishItem): THREE.Group {
   const group = new THREE.Group();
 
+  if (fish.kind === 'mystery') {
+    return createMysteryModel(fish);
+  }
+
   if (fish.rarity === 'zonk') {
     return createZonkModel(fish);
   }
@@ -150,6 +154,103 @@ function createSeaDragonModel(): THREE.Group {
   g.add(seg1, seg2, seg3, hornL, hornR);
   g.scale.setScalar(1.25);
   return g;
+}
+
+function createMysteryModel(item: FishItem): THREE.Group {
+  const group = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.72, roughness: 0.25 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.35 });
+  const glow = new THREE.MeshBasicMaterial({ color: item.color || '#facc15' });
+
+  if (/peti|harta karun/i.test(item.name)) {
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.48, 0.5), wood);
+    chest.position.y = 0.02;
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.18, 0.56), gold);
+    lid.position.y = 0.32;
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.08), gold);
+    lock.position.set(0, 0.2, 0.3);
+    group.add(chest, lid, lock);
+  } else if (/bom/i.test(item.name)) {
+    const bomb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), dark);
+    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.25, 6), gold);
+    fuse.position.set(0.12, 0.34, 0);
+    const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), glow);
+    spark.position.set(0.12, 0.52, 0);
+    group.add(bomb, fuse, spark);
+  } else if (/botol/i.test(item.name)) {
+    const bottle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 0.72, 8),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 })
+    );
+    const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 6), wood);
+    cork.position.y = 0.42;
+    group.add(bottle, cork);
+  } else if (/kunci/i.test(item.name)) {
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.66), gold);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.055, 6, 12), gold);
+    ring.position.z = 0.38;
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.12), gold);
+    tooth.position.z = -0.28;
+    group.add(shaft, ring, tooth);
+  } else if (/bebek|duck/i.test(item.name)) {
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.52 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), yellow);
+    body.scale.set(1.15, 0.85, 1.25);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), yellow);
+    head.position.set(0, 0.24, 0.28);
+    const beak = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.16), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+    beak.position.set(0, 0.2, 0.49);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), dark);
+    eye.position.set(-0.12, 0.29, 0.43);
+    const otherEye = eye.clone();
+    otherEye.position.x = 0.12;
+    group.add(body, head, beak, eye, otherEye);
+  } else if (/telur|egg/i.test(item.name)) {
+    const egg = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 12), glow);
+    egg.scale.set(0.82, 1.25, 0.82);
+    const crack = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 5, 8), gold);
+    crack.position.y = 0.16;
+    group.add(egg, crack);
+    for (let i = 0; i < 4; i++) {
+      const spot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 5, 5), gold);
+      const angle = (i / 4) * Math.PI * 2;
+      spot.position.set(Math.cos(angle) * 0.23, Math.sin(angle) * 0.2, 0.2);
+      group.add(spot);
+    }
+  } else if (/mahkota|crown/i.test(item.name)) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.18, 8, 1, true), gold);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.07, 8), gold);
+    base.position.y = -0.09;
+    group.add(band, base);
+    for (let i = 0; i < 5; i++) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 5), gold);
+      const angle = (i / 5) * Math.PI * 2;
+      spike.position.set(Math.cos(angle) * 0.26, 0.2, Math.sin(angle) * 0.26);
+      group.add(spike);
+    }
+  } else if (/peta|map/i.test(item.name)) {
+    const paper = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.55), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.07), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+    mark.position.set(-0.08, 0.045, 0.02);
+    const fold = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.57), gold);
+    fold.position.x = 0.34;
+    group.add(paper, mark, fold);
+  } else if (/kelapa|coconut/i.test(item.name)) {
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), wood);
+    const husk = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), new THREE.MeshLambertMaterial({ color: 0xf5f5dc }));
+    husk.scale.set(0.55, 0.78, 0.78);
+    husk.position.z = 0.13;
+    group.add(shell, husk);
+  } else {
+    const mystery = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), glow);
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.1, 0.12), gold);
+    ribbon.position.y = 0.04;
+    group.add(mystery, ribbon);
+  }
+
+  group.scale.setScalar(item.rarity === 'secret' ? 1.35 : item.rarity === 'rare' ? 1.15 : 1);
+  return group;
 }
 
 function createZonkModel(fish: FishItem): THREE.Group {

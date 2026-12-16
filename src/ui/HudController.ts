@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { FishItem, SecretStats } from '../types';
+import { FishItem, SecretStats, TrollRule, TrollType } from '../types';
 import { NameplateProjection } from '../scene/MancingScene';
 import { hashColorForName } from '../scene/textures';
 
@@ -20,6 +20,7 @@ export class HudController {
   private boatCountEl = document.getElementById('hud-boat-count')!;
   private secretTotalEl = document.getElementById('hud-secret-total')!;
   private secretBreakdownEl = document.getElementById('hud-secret-breakdown')!;
+  private giftTierListEl = document.getElementById('gift-tier-list')!;
 
   private eventBannerEl = document.getElementById('event-banner')!;
   private eventBannerIconEl = document.getElementById('event-banner-icon')!;
@@ -27,6 +28,10 @@ export class HudController {
 
   private bubbleWrapEl = document.getElementById('akamsi-bubble-wrap')!;
   private bubbleTextEl = document.getElementById('akamsi-bubble-text')!;
+
+  private viewerCommentWrapEl = document.getElementById('viewer-comment-wrap')!;
+  private viewerCommentUserEl = document.getElementById('viewer-comment-user')!;
+  private viewerCommentTextEl = document.getElementById('viewer-comment-text')!;
 
   private catchOverlayEl = document.getElementById('catch-overlay')!;
   private catchBannerEl = document.getElementById('catch-banner')!;
@@ -56,6 +61,95 @@ export class HudController {
     this.confettiCanvas.width = 1080;
     this.confettiCanvas.height = 1920;
     this.animateConfetti();
+  }
+
+  public updateGiftTierPanel(rules: TrollRule[]): void {
+    const enabledCoinRules = rules
+      .filter((rule) => rule.enabled && rule.triggerMode === 'coins' && Number(rule.minCoins) > 0)
+      .sort((a, b) => Number(a.minCoins) - Number(b.minCoins));
+    const enabledGiftRules = rules
+      .filter((rule) => rule.enabled && rule.triggerMode === 'gift' && Number(rule.minCoins) > 0)
+      .sort((a, b) => Number(a.minCoins) - Number(b.minCoins));
+
+    this.giftTierListEl.innerHTML = '';
+
+    type TierRow = { range: string; emoji: string; name: string; className?: string };
+    const rows: TierRow[] = [];
+    if (enabledCoinRules.length === 0) {
+      rows.push({
+        range: '1+ KOIN',
+        emoji: '🎟️',
+        name: 'POTONG ANTREAN · VVIP',
+        className: 'gift-tier-row--vip',
+      });
+    } else {
+      const firstThreshold = Math.max(1, Number(enabledCoinRules[0].minCoins));
+      const vipCeiling = firstThreshold - 1;
+      if (vipCeiling >= 1) {
+        rows.push({
+          range: vipCeiling === 1 ? '1 KOIN' : '1–' + vipCeiling + ' KOIN',
+          emoji: '🎟️',
+          name: 'POTONG ANTREAN · VVIP',
+          className: 'gift-tier-row--vip',
+        });
+      }
+    }
+
+    enabledCoinRules.forEach((rule, index) => {
+      const threshold = Math.max(1, Math.floor(Number(rule.minCoins)));
+      const nextThreshold = enabledCoinRules[index + 1]
+        ? Math.max(1, Math.floor(Number(enabledCoinRules[index + 1].minCoins)))
+        : null;
+      const range = nextThreshold !== null && nextThreshold > threshold
+        ? threshold + '–' + (nextThreshold - 1) + ' KOIN'
+        : threshold.toLocaleString('id-ID') + '+ KOIN';
+      rows.push({ range, emoji: rule.emoji, name: rule.name });
+    });
+
+    const appendRow = (row: TierRow): void => {
+      const wrapper = document.createElement('div');
+      wrapper.className = ('gift-tier-row ' + (row.className || '')).trim();
+
+      const range = document.createElement('span');
+      range.className = 'gift-tier-range';
+      range.textContent = row.range;
+
+      const effect = document.createElement('span');
+      effect.className = 'gift-tier-effect';
+      const emoji = document.createElement('span');
+      emoji.className = 'gift-tier-emoji';
+      emoji.textContent = row.emoji;
+      const name = document.createElement('span');
+      name.className = 'gift-tier-name';
+      name.textContent = row.name;
+      effect.append(emoji, name);
+      wrapper.append(range, effect);
+      this.giftTierListEl.append(wrapper);
+    };
+
+    rows.forEach(appendRow);
+
+    if (enabledGiftRules.length) {
+      const extraLabel = document.createElement('div');
+      extraLabel.className = 'gift-tier-extra-label';
+      extraLabel.textContent = '🎁 GIFT KHUSUS';
+      this.giftTierListEl.append(extraLabel);
+
+      enabledGiftRules.forEach((rule) => {
+        const keywords = (rule.keywords || '')
+          .split(/[;,\n]+/)
+          .map((keyword) => keyword.trim())
+          .filter(Boolean)
+          .slice(0, 2)
+          .join(' / ');
+        appendRow({
+          range: Math.max(1, Number(rule.minCoins)) + '+ • ' + (keywords || 'GIFT PILIHAN'),
+          emoji: rule.emoji,
+          name: rule.name,
+          className: 'gift-tier-row--gift',
+        });
+      });
+    }
   }
 
   public updateCounters(queueTotal: number, visibleCount: number, boatCount: number, secrets: SecretStats): void {
@@ -164,8 +258,43 @@ export class HudController {
     }
   }
 
+  public showViewerComment(username: string, comment: string): void {
+    const cleanComment = comment.trim();
+    if (!cleanComment) return;
+
+    this.viewerCommentUserEl.textContent = `@${username.replace(/^@+/, '')}`;
+    this.viewerCommentTextEl.textContent = cleanComment;
+    this.viewerCommentTextEl.style.fontSize =
+      cleanComment.length > 110 ? '28px' : cleanComment.length > 65 ? '32px' : '36px';
+
+    this.viewerCommentWrapEl.classList.remove('hidden');
+    gsap.killTweensOf(this.viewerCommentWrapEl);
+    gsap.fromTo(
+      this.viewerCommentWrapEl,
+      { scale: 0.86, y: 18, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.3, ease: 'back.out(1.6)' }
+    );
+  }
+
+  public hideViewerComment(): void {
+    if (this.viewerCommentWrapEl.classList.contains('hidden')) return;
+    gsap.killTweensOf(this.viewerCommentWrapEl);
+    gsap.to(this.viewerCommentWrapEl, {
+      scale: 0.96,
+      y: -10,
+      opacity: 0,
+      duration: 0.18,
+      onComplete: () => this.viewerCommentWrapEl.classList.add('hidden'),
+    });
+  }
+
   public hideSpeechBubble(): void {
+    if (this.bubbleTimer !== null) {
+      window.clearTimeout(this.bubbleTimer);
+      this.bubbleTimer = null;
+    }
     if (this.bubbleWrapEl.classList.contains('hidden')) return;
+    gsap.killTweensOf(this.bubbleWrapEl);
     gsap.to(this.bubbleWrapEl, {
       scale: 0.75,
       opacity: 0,
@@ -189,7 +318,9 @@ export class HudController {
     this.catchFishEmojiEl.textContent = fish.emoji;
     this.catchFishNameEl.textContent = fish.name;
 
-    if (fish.rarity === 'zonk') {
+    if (fish.kind === 'mystery') {
+      this.catchBannerTextEl.textContent = 'MYSTERY CATCH!';
+    } else if (fish.rarity === 'zonk') {
       this.catchBannerTextEl.textContent = 'ZONK!';
     } else if (fish.rarity === 'secret') {
       this.catchBannerTextEl.textContent = 'IKAN SECRET!';
@@ -240,7 +371,21 @@ export class HudController {
     );
   }
 
-  public showChaosStamp(kind: 'tornado' | 'wave', username: string): void {
+  public showChaosStamp(kind: TrollType, username: string): void {
+    const trollStamp: Record<TrollType, { emoji: string; name: string; headline: string }> = {
+      meteor: { emoji: '☄️', name: 'Hujan Meteor', headline: 'METEOR!' },
+      wave: { emoji: '🌊', name: 'Ombak Tsunami Troll', headline: 'OMBAK TROLL!' },
+      lightning: { emoji: '⚡', name: 'Petir Zeus', headline: 'DISAMBAR PETIR!' },
+      ufo: { emoji: '🛸', name: 'Penculikan UFO', headline: 'DICULIK ALIEN!' },
+      shark_frenzy: { emoji: '🦈', name: 'Pesta Hiu Lapar', headline: 'PESTA HIU!' },
+      tornado: { emoji: '🌪️', name: 'Tornado Sultan', headline: 'TORNADO!' },
+      mutation: { emoji: '🧬', name: 'Kutukan Mutasi', headline: 'MUTASI!' },
+      akamsi_prank: { emoji: '🤡', name: 'Akamsi Kena Prank', headline: 'KENA PRANK!' },
+      dock_trap: { emoji: '🪤', name: 'Jebakan Dermaga', headline: 'TERJEBAK!' },
+      zombie_fish: { emoji: '🧟', name: 'Invasi Ikan Zombie', headline: 'IKAN ZOMBIE!' },
+    };
+    const stamp = trollStamp[kind];
+
     this.catchOverlayEl.classList.remove(
       'hidden',
       'rarity--zonk',
@@ -251,15 +396,9 @@ export class HudController {
     );
     this.catchOverlayEl.classList.add('rarity--chaos');
 
-    if (kind === 'tornado') {
-      this.catchFishEmojiEl.textContent = '🌪️';
-      this.catchFishNameEl.textContent = `Tornado Sultan @${username}`;
-      this.catchBannerTextEl.textContent = 'TORNADO!';
-    } else {
-      this.catchFishEmojiEl.textContent = '🌊';
-      this.catchFishNameEl.textContent = `Ombak Troll @${username}`;
-      this.catchBannerTextEl.textContent = 'TERPENTAL!';
-    }
+    this.catchFishEmojiEl.textContent = stamp.emoji;
+    this.catchFishNameEl.textContent = `${stamp.name} @${username}`;
+    this.catchBannerTextEl.textContent = stamp.headline;
 
     gsap.fromTo(
       this.catchBannerEl,
@@ -272,7 +411,6 @@ export class HudController {
       { scale: 1, y: 0, opacity: 1, duration: 0.32, delay: 0.05, ease: 'back.out(1.6)' }
     );
   }
-
   public hideCatchCelebration(): void {
     this.catchOverlayEl.classList.add('hidden');
   }

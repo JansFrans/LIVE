@@ -142,7 +142,7 @@ export class LLMConnector {
     }
     if (ctx.fish) {
       details.push(
-        `Hasil pancingan SUDAH DITENTUKAN SISTEM -> status: "${ctx.fish.rarity}", item_name: "${ctx.fish.name}". Gunakan nilai ini persis di fishing_result!`
+        `Hasil pancingan SUDAH DITENTUKAN SISTEM -> status: "${ctx.fish.rarity}", item_name: "${ctx.fish.name}", jenis: "${ctx.fish.kind || 'fish'}". Gunakan nilai ini persis di fishing_result. Jika jenis mystery, sebut sebagai benda misterius, bukan ikan biasa!`
       );
     }
 
@@ -226,14 +226,14 @@ export class LLMConnector {
     try {
       const obj = JSON.parse(jsonMatch[0]);
       const speech = trimSpeech(String(obj.speech_bubble || obj.tts_voice_line || ''), 16);
-      const tts = String(obj.tts_voice_line || speech || '').trim();
+      // The visible speech bubble is the single source of truth for spoken dialogue.
       if (!speech) return null;
 
       return {
         event_type: obj.event_type || ctx.eventType,
         target_user: String(obj.target_user || formatUser(ctx.username)),
         speech_bubble: speech,
-        tts_voice_line: tts || speech,
+        tts_voice_line: speech,
         banner_notification: String(obj.banner_notification || ''),
         gate_open: typeof obj.gate_open === 'boolean' ? obj.gate_open : ctx.eventType !== 'queue_ask',
         fishing_result: ctx.fish
@@ -396,6 +396,34 @@ export class LLMConnector {
           ],
           banner: `🌪️ ${user} kirim TORNADO! Semua terpental!`,
         },
+        mutation: {
+          lines: [
+            `WADUH! Gift ${gift} dari ${user} bikin penonton antrean kena mutasi! Ada yang jadi gepeng!`,
+            `KUTUKAN MUTASI AKTIF! ${user} mengubah warga dermaga jadi karakter error!`,
+          ],
+          banner: `🧬 ${user} melepas KUTUKAN MUTASI!`,
+        },
+        akamsi_prank: {
+          lines: [
+            `LAH KOK AKAMSI YANG KENA?! ${user} nge-prank penjaga dermaga sampai oleng!`,
+            `Aduh! Gift ${gift} dari ${user} bikin Akamsi lupa cara berdiri!`,
+          ],
+          banner: `🤡 ${user} BERHASIL NGE-PRANK AKAMSI!`,
+        },
+        dock_trap: {
+          lines: [
+            `AWAS PETI JATUH! ${user} memasang jebakan di tengah antrean!`,
+            `KENA JEBAKAN! Gift ${gift} dari ${user} bikin warga dermaga terkurung!`,
+          ],
+          banner: `🪤 ${user} MENJATUHKAN JEBAKAN DERMAGA!`,
+        },
+        zombie_fish: {
+          lines: [
+            `AAAA IKAN ZOMBIE! ${user} membangkitkan lele dari kuburan laut!`,
+            `DARURAT MAYAT HIDUP! Ikan zombie kiriman ${user} mengejar antrean!`,
+          ],
+          banner: `🧟 ${user} MEMBANGKITKAN IKAN ZOMBIE!`,
+        },
       };
       const entry = chaosBanks[kind];
       const line = pick(entry.lines);
@@ -485,7 +513,15 @@ export class LLMConnector {
     const fish = ctx.fish || { id: 'common_kuwe', name: 'Kuwe Gerong', emoji: '🐟', rarity: 'common', color: '#60a5fa' };
     let line = '';
 
-    if (fish.rarity === 'zonk') {
+    if (fish.kind === 'mystery') {
+      const mysteryLines: Record<AbsurdityLevel, string[]> = {
+        1: [`Wah ${user}, kamu menemukan ${fish.name}! Benda misterius dari dasar laut!`],
+        2: [`BUSYET ${user}! Kailmu malah menarik ${fish.name}! Ini bukan ikan, bos!`],
+        3: [`Hoki atau musibah nih ${user}? Dapat ${fish.name}, laut lagi iseng!`],
+        4: [`ALARM DERMAGA! ${fish.name} berhasil keluar dari segitiga Bermuda!`],
+      };
+      line = pick(mysteryLines[level]);
+    } else if (fish.rarity === 'zonk') {
       const zonkLines: Record<AbsurdityLevel, string[]> = {
         1: [`Yah dapat ${fish.name}, ${user}! Jangan menyerah, coba lagi nanti ya!`],
         2: [`Waduh ${user}, malah narik ${fish.name}! Sabar ya, balik antre dulu!`],

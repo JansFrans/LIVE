@@ -81,28 +81,92 @@ export class TikTokWSConnector {
 
   private handleRawMessage(raw: string): void {
     if (!raw) return;
+
     try {
-      const payload = JSON.parse(raw);
-      if (!payload || typeof payload !== 'object' || !payload.type) return;
+      const payload = JSON.parse(raw) as Record<string, any>;
+      if (!payload || typeof payload !== 'object') return;
 
-      const username = String(payload.username || payload.uniqueId || 'penonton').replace(/^@+/, '');
-      const nickname = String(payload.nickname || username);
-      const avatarUrl = typeof payload.avatarUrl === 'string' ? payload.avatarUrl : undefined;
+      // TikFinity sends { event: 'chat' | 'gift' | 'like', data: {...} }.
+      // Keep backward compatibility with the app's older flat { type: ... } format.
+      const eventType = String(payload.event || payload.type || '').toLowerCase();
+      const data = (payload.data && typeof payload.data === 'object'
+        ? payload.data
+        : payload) as Record<string, any>;
+      const user = data.user && typeof data.user === 'object' ? data.user : {};
+      const gift = data.gift && typeof data.gift === 'object' ? data.gift : {};
+      const extendedGift = data.extendedGiftInfo && typeof data.extendedGiftInfo === 'object'
+        ? data.extendedGiftInfo
+        : {};
 
-      if (payload.type === 'chat') {
-        const comment = String(payload.comment || payload.message || '').trim();
+      const readString = (...values: unknown[]): string => {
+        for (const value of values) {
+          if (typeof value === 'string' && value.trim()) return value.trim();
+          if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+        }
+        return '';
+      };
+
+      const readPositiveNumber = (...values: unknown[]): number => {
+        for (const value of values) {
+          const number = Number(value);
+          if (Number.isFinite(number) && number > 0) return number;
+        }
+        return 1;
+      };
+
+      const username = readString(
+        data.uniqueId,
+        user.uniqueId,
+        data.username,
+        user.username,
+        data.userId,
+        user.userId,
+        user.id
+      ).replace(/^@+/, '') || 'penonton';
+      const nickname = readString(data.nickname, user.nickname, username);
+      const avatarUrl = readString(
+        data.avatarUrl,
+        data.profilePictureUrl,
+        user.avatarUrl,
+        user.profilePictureUrl
+      ) || undefined;
+
+      if (eventType === 'chat' || eventType === 'comment') {
+        const comment = readString(data.comment, data.message, data.text);
         if (!comment) return;
-        this.onEvent({
-          type: 'chat',
-          username,
-          nickname,
-          comment,
-          avatarUrl,
-        });
-      } else if (payload.type === 'gift') {
-        const giftName = String(payload.giftName || 'Gift');
-        const repeatCount = Math.max(1, Number(payload.repeatCount) || 1);
-        const diamondValue = Math.max(1, Number(payload.diamondValue) || 1);
+        this.onEvent({ type: 'chat', username, nickname, comment, avatarUrl });
+        return;
+      }
+
+      if (eventType === 'gift') {
+        const giftType = Number(data.giftType ?? gift.gift_type ?? gift.giftType);
+        const repeatEndValue = data.repeatEnd ?? gift.repeat_end ?? gift.repeatEnd;
+        const repeatEnd =
+          repeatEndValue === true || repeatEndValue === 1 || repeatEndValue === '1';
+
+        // Streakable TikTok gifts are emitted repeatedly while the streak is active.
+        // Process the final event only, so one streak does not trigger VIP/chaos multiple times.
+        if (giftType === 1 && repeatEndValue !== undefined && !repeatEnd) return;
+
+        const giftName = readString(
+          data.giftName,
+          gift.name,
+          extendedGift.name,
+          data.describe
+        ) || 'Gift';
+        const repeatCount = readPositiveNumber(
+          data.repeatCount,
+          gift.repeat_count,
+          gift.repeatCount
+        );
+        const diamondValue = readPositiveNumber(
+          data.diamondCount,
+          gift.diamondCount,
+          gift.diamond_count,
+          extendedGift.diamond_count,
+          extendedGift.diamondCount
+        );
+
         this.onEvent({
           type: 'gift',
           username,
@@ -112,16 +176,19 @@ export class TikTokWSConnector {
           diamondValue,
           avatarUrl,
         });
-      } else if (payload.type === 'like') {
+        return;
+      }
+
+      if (eventType === 'like') {
         this.onEvent({
           type: 'like',
           username,
-          likeCount: Math.max(1, Number(payload.likeCount) || 1),
+          likeCount: readPositiveNumber(data.likeCount, data.count),
           avatarUrl,
         });
       }
     } catch {
-      // Ignore malformed JSON payloads
+      // Ignore malformed JSON payloads and non-event handshake messages (e.g. config).
     }
   }
 

@@ -1,5 +1,6 @@
 import {
   createDefaultStats,
+  matchTrollRule,
   rollFishingResult,
   saveStats,
 } from '../config/defaults';
@@ -14,6 +15,8 @@ import {
   IncomingLiveEvent,
   SecretStats,
   ViewerProfile,
+  TTSSpeakOptions,
+  TrollType,
 } from '../types';
 import { HudController } from '../ui/HudController';
 
@@ -40,6 +43,7 @@ export class GameEngine {
   private demoRunning = false;
   private demoAbortToken = 0;
   private forcedRarityQueue: FishRarity[] = [];
+  private forcedMysteryViewerIds: string[] = [];
 
   private onStateChange?: (phase: GamePhase) => void;
   private onDemoChange?: (running: boolean, label?: string) => void;
@@ -57,13 +61,14 @@ export class GameEngine {
     this.boatCount = settings.rhythm.initialBoatCount || 0;
     this.scene = scene;
     this.hud = hud;
+    this.hud.updateGiftTierPanel(this.settings.luck.trollRules);
     this.onStateChange = onStateChange;
     this.onDemoChange = onDemoChange;
 
     this.llm = new LLMConnector(() => this.settings);
     this.tts = new TTSConnector(
       () => this.settings,
-      (speaking) => this.scene.akamsi.setTalking(speaking)
+      (speaking, character) => this.scene.akamsi.setTalking(speaking && character !== 'viewer')
     );
 
     this.refreshHud();
@@ -76,6 +81,7 @@ export class GameEngine {
 
   public updateSettings(next: AppSettings): void {
     this.settings = next;
+    this.hud.updateGiftTierPanel(next.luck.trollRules);
     this.scene.setAnimationSpeed(next.rhythm.animationSpeed);
     this.refreshHud();
   }
@@ -95,6 +101,7 @@ export class GameEngine {
     this.demoRunning = false;
     this.demoAbortToken += 1;
     this.forcedRarityQueue = [];
+    this.forcedMysteryViewerIds = [];
     this.onDemoChange?.(false);
   }
 
@@ -159,12 +166,7 @@ export class GameEngine {
       await sleep(900);
       if (!alive()) return;
 
-      this.handleLiveEvent({
-        type: 'gift',
-        username: 'sultan_tornado',
-        giftName: 'Tornado Sultan',
-        diamondValue: Math.max(500, this.settings.luck.tornadoDiamondThreshold),
-      });
+      this.triggerTrollGiftTest('tornado', 'sultan_tornado');
 
       await this.waitUntilQueueEmpty(token, 20000);
       if (!alive()) return;
@@ -198,6 +200,48 @@ export class GameEngine {
     }
   }
 
+  public triggerMysteryFishingTest(username = 'mystery_hunter'): void {
+    const clean = username.trim().replace(/^@+/, '') || 'mystery_hunter';
+    const comment = 'Aku mau mencari benda misterius di laut malam ini!';
+    const existingIndex = this.playerQueue.findIndex(
+      (viewer) => viewer.username.toLowerCase() === clean.toLowerCase()
+    );
+
+    let viewer: ViewerProfile;
+    if (existingIndex >= 0) {
+      viewer = this.playerQueue.splice(existingIndex, 1)[0];
+      viewer.comment = comment;
+    } else {
+      viewer = {
+        id: `v_${this.idCounter++}`,
+        username: clean,
+        nickname: clean,
+        comment,
+        joinedAt: Date.now(),
+      };
+    }
+
+    // The simulator must test the mystery catch itself, not a pending gift event.
+    viewer.isVip = false;
+    viewer.isBigVip = false;
+    viewer.chaosKind = undefined;
+    viewer.giftName = undefined;
+    viewer.diamondValue = undefined;
+    viewer.comment = comment;
+
+    this.playerQueue.unshift(viewer);
+    this.forcedMysteryViewerIds.push(viewer.id);
+    this.syncSceneQueue();
+    this.refreshHud();
+
+    if (this.phase === 'GATE_QUESTION' && this.currentTurnResolve) {
+      this.currentTurnResolve('vip_interrupt');
+      this.currentTurnResolve = null;
+    } else {
+      this.ensureLoopRunning();
+    }
+  }
+
   public triggerSharkRejectionTest(username = 'bocil_aneh', comment = 'asdfghjkl alien kesurupan lele!'): void {
     const clean = username.trim().replace(/^@+/, '') || 'bocil_aneh';
     const front = this.playerQueue[0];
@@ -227,19 +271,31 @@ export class GameEngine {
   }
 
   public triggerChaosGiftTest(kind: 'wave' | 'tornado', username = 'sultan_malam'): void {
-    const clean = username.trim().replace(/^@+/, '') || 'sultan_malam';
+    this.triggerTrollGiftTest(kind, username);
+  }
+
+  public triggerTrollGiftTest(kind: TrollType, username = 'troll_tester'): void {
+    const clean = username.trim().replace(/^@+/, '') || 'troll_tester';
     if (this.playerQueue.length < 2) {
       this.addDummyViewers(5);
     }
-    const diamonds =
-      kind === 'tornado'
-        ? Math.max(300, this.settings.luck.tornadoDiamondThreshold)
-        : Math.max(80, this.settings.luck.waveTrollDiamondThreshold);
+
+    const rule = this.settings.luck.trollRules.find((item) => item.id === kind);
+    const firstGiftKeyword = rule?.keywords
+      .split(/[;,\n]+/)
+      .map((value) => value.trim())
+      .find(Boolean);
+    const giftName =
+      rule?.triggerMode === 'gift' && firstGiftKeyword
+        ? firstGiftKeyword
+        : rule?.name || kind;
+    const diamonds = Math.max(1, rule?.minCoins || 25);
+
     this.handleLiveEvent({
       type: 'gift',
       username: clean,
       nickname: clean,
-      giftName: kind === 'tornado' ? 'Tornado Sultan' : 'Ombak Tsunami',
+      giftName,
       diamondValue: diamonds,
       repeatCount: 1,
     });
@@ -264,6 +320,7 @@ export class GameEngine {
     this.scene.resetViewers();
     this.scene.closeGate();
     this.hud.hideSpeechBubble();
+    this.hud.hideViewerComment();
     this.hud.hideCatchCelebration();
     this.hud.setAfkCountdown(null);
     this.setPhase('IDLE_WAITING');
@@ -343,23 +400,13 @@ export class GameEngine {
     }
 
     if (ev.type === 'gift') {
+      // TikFinity sends coin value per gift; repeatCount makes a streak's total value.
       const diamonds = (ev.diamondValue || 1) * (ev.repeatCount || 1);
       const isBigVip = diamonds >= this.settings.luck.vipBigDiamondThreshold;
+      const trollRule = matchTrollRule(ev.giftName, diamonds, this.settings);
+      const chaosKind = trollRule?.id;
 
-      let chaosKind: 'wave' | 'tornado' | undefined;
-      if (
-        diamonds >= this.settings.luck.tornadoDiamondThreshold ||
-        (/tornado|universe|galaxy/i.test(ev.giftName) && diamonds >= 50)
-      ) {
-        chaosKind = 'tornado';
-      } else if (
-        diamonds >= this.settings.luck.waveTrollDiamondThreshold ||
-        (/ombak|tsunami|paus|whale|roket/i.test(ev.giftName) && diamonds >= 20)
-      ) {
-        chaosKind = 'wave';
-      }
-
-      // Remove existing entry if already waiting behind in queue
+      // Remove existing entry if already waiting behind in queue.
       const existingIdx = this.playerQueue.findIndex(
         (p) => p.username.toLowerCase() === cleanUser.toLowerCase()
       );
@@ -387,15 +434,19 @@ export class GameEngine {
         };
       }
 
-      // Place VIP right at index 0
+      // A gift sender jumps to the front. A matched troll rule selects its own effect.
       this.playerQueue.unshift(vipProfile);
       this.syncSceneQueue();
       this.refreshHud();
 
-      if (chaosKind === 'tornado') {
-        this.hud.showEventBanner(`@${cleanUser} kirim TORNADO SULTAN!`, 'tornado', 5500);
-      } else if (chaosKind === 'wave') {
-        this.hud.showEventBanner(`@${cleanUser} kirim OMBAK TROLL!`, 'wave', 5200);
+      if (chaosKind && trollRule) {
+        const bannerVariant =
+          chaosKind === 'tornado' ? 'tornado' : chaosKind === 'wave' ? 'wave' : 'big_vip';
+        this.hud.showEventBanner(
+          `@${cleanUser} memicu ${trollRule.emoji} ${trollRule.name}!`,
+          bannerVariant,
+          5400
+        );
       } else {
         const isCoffee = /kopi|coffee/i.test(ev.giftName);
         const bannerText = isCoffee
@@ -405,7 +456,7 @@ export class GameEngine {
         void this.scene.playVipCutEffect(vipProfile.id);
       }
 
-      // Interrupt GATE_QUESTION cleanly if waiting on someone else
+      // Interrupt GATE_QUESTION cleanly if waiting on someone else.
       if (this.phase === 'GATE_QUESTION' && this.currentTurnResolve) {
         this.currentTurnResolve('vip_interrupt');
         this.currentTurnResolve = null;
@@ -414,7 +465,6 @@ export class GameEngine {
       }
       return;
     }
-
     if (ev.type === 'like') {
       const exists = this.playerQueue.some(
         (p) => p.username.toLowerCase() === cleanUser.toLowerCase()
@@ -456,6 +506,40 @@ export class GameEngine {
     }
   }
 
+  private pickRandomViewerIds(ids: string[], maxCount: number): string[] {
+    const shuffled = [...ids];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled.slice(0, Math.min(maxCount, shuffled.length));
+  }
+
+  private playTrollEffect(kind: TrollType, vipId: string, targetIds: string[]): Promise<void> {
+    switch (kind) {
+      case 'meteor':
+        return this.scene.playMeteorChaos(vipId, targetIds);
+      case 'wave':
+        return this.scene.playWaveTrollChaos(vipId, targetIds);
+      case 'lightning':
+        return this.scene.playLightningChaos(vipId, targetIds);
+      case 'ufo':
+        return this.scene.playUfoAbductionChaos(vipId, targetIds);
+      case 'shark_frenzy':
+        return this.scene.playSharkFrenzyChaos(vipId, targetIds);
+      case 'tornado':
+        return this.scene.playTornadoChaos(vipId, targetIds);
+      case 'mutation':
+        return this.scene.playMutationChaos(vipId, targetIds);
+      case 'akamsi_prank':
+        return this.scene.playAkamsiPrankChaos(vipId);
+      case 'dock_trap':
+        return this.scene.playDockTrapChaos(vipId, targetIds);
+      case 'zombie_fish':
+        return this.scene.playZombieFishChaos(vipId, targetIds);
+    }
+  }
+
   private async processQueueLoop(): Promise<void> {
     if (this.isProcessingLoop) return;
     this.isProcessingLoop = true;
@@ -467,17 +551,30 @@ export class GameEngine {
 
         let rejectedToShark = false;
 
-        // 1. Gift Chaos (Tornado / Wave Troll) OR Standard VIP Cut
+        // 1. Gift Troll: every configured rule has its own scene effect.
         if (player.isVip && player.chaosKind) {
           this.setPhase('GIFT_CHAOS_TORNADO');
           this.hud.setAfkCountdown(null);
 
           const kind = player.chaosKind;
-          const tossedPlayers = this.playerQueue.slice(1);
-          const tossedIds = tossedPlayers.map((p) => p.id);
+          // The scene renders at most 10 queue avatars; choose abduction victims only
+          // from visible viewers so nobody disappears without an animation.
+          const visibleOtherIds = this.playerQueue.slice(1, 10).map((p) => p.id);
+          const otherIds = this.playerQueue.slice(1).map((p) => p.id);
+          let targetIds = otherIds;
+
+          if (
+            kind === 'ufo' ||
+            kind === 'shark_frenzy' ||
+            kind === 'mutation' ||
+            kind === 'dock_trap' ||
+            kind === 'zombie_fish'
+          ) {
+            targetIds = this.pickRandomViewerIds(visibleOtherIds, 3);
+          }
 
           if (kind === 'tornado') {
-            // Tornado flings everyone else out of the queue into the sea!
+            // Tornado removes every other viewer from the current queue.
             this.playerQueue = [player];
           }
 
@@ -486,18 +583,26 @@ export class GameEngine {
             username: player.username,
             giftName: player.giftName,
             diamondValue: player.diamondValue,
-            isBigVip: true,
+            isBigVip: Boolean(player.isBigVip),
             chaosKind: kind,
           });
-          this.hud.showSpeechBubble(chaosRes.speech_bubble);
           this.hud.showChaosStamp(kind, player.username);
 
-          const animPromise =
-            kind === 'tornado'
-              ? this.scene.playTornadoChaos(player.id, tossedIds)
-              : this.scene.playWaveTrollChaos(player.id, tossedIds);
+          const animPromise = this.playTrollEffect(kind, player.id, targetIds);
+          const speechPromise = this.speakBubble(chaosRes.speech_bubble, {
+            character: 'announcer',
+            emotion: 'excited',
+            priority: 'critical',
+          });
+          await Promise.all([animPromise, speechPromise]);
 
-          await Promise.all([animPromise, this.tts.speak(chaosRes.tts_voice_line)]);
+          // UFO and shark frenzy actually remove the selected victims from the 3D scene.
+          if (kind === 'ufo' || kind === 'shark_frenzy') {
+            const removedIds = new Set(targetIds);
+            this.playerQueue = this.playerQueue.filter((viewer) => !removedIds.has(viewer.id));
+            this.syncSceneQueue();
+          }
+
           this.hud.hideCatchCelebration();
           this.refreshHud();
         } else if (player.isVip) {
@@ -511,12 +616,17 @@ export class GameEngine {
             diamondValue: player.diamondValue,
             isBigVip: player.isBigVip,
           });
-          this.hud.showSpeechBubble(res.speech_bubble);
-          await this.tts.speak(res.tts_voice_line);
-        } else if (player.comment && (this.playerQueue.length === 1 || player.comment.startsWith('__FORCE_SHARK__:'))) {
+          await this.speakBubble(res.speech_bubble, {
+            character: 'akamsi',
+            emotion: 'excited',
+            priority: 'high',
+          });
+        } else if (player.comment) {
           const forceShark = player.comment.startsWith('__FORCE_SHARK__:');
           const cleanComment = player.comment.replace(/^__FORCE_SHARK__:/, '');
           this.setPhase('COMMENT_REACTION');
+          await this.readViewerComment(player.username, cleanComment);
+
           const res = forceShark
             ? this.llm.generateLocalFallback(
                 { eventType: 'reject_shark', username: player.username, comment: cleanComment },
@@ -527,12 +637,16 @@ export class GameEngine {
                 username: player.username,
                 comment: cleanComment,
               });
-          this.hud.showSpeechBubble(res.speech_bubble);
+
           if (!res.gate_open || res.event_type === 'reject_shark') {
             rejectedToShark = true;
-            await this.runSharkRejection(player, res.tts_voice_line);
+            await this.runSharkRejection(player, res.speech_bubble);
           } else {
-            await this.tts.speak(res.tts_voice_line);
+            await this.speakBubble(res.speech_bubble, {
+              character: 'akamsi',
+              priority: 'normal',
+              maxQueueAgeMs: 30000,
+            });
           }
         } else {
           // GATE_QUESTION: Ask front viewer for "kata-kata hari ini" and wait for comment or AFK timeout
@@ -544,8 +658,12 @@ export class GameEngine {
             eventType: 'queue_ask',
             username: player.username,
           });
-          this.hud.showSpeechBubble(askRes.speech_bubble);
-          void this.tts.speak(askRes.tts_voice_line);
+          await this.speakBubble(askRes.speech_bubble, {
+            character: 'akamsi',
+            emotion: 'friendly',
+            priority: 'normal',
+            maxQueueAgeMs: 18000,
+          });
 
           const outcome = await this.waitForGateAction(player.id);
           this.hud.setAfkCountdown(null);
@@ -562,6 +680,8 @@ export class GameEngine {
             const forceShark = rawComment.startsWith('__FORCE_SHARK__:');
             const cleanComment = rawComment.replace(/^__FORCE_SHARK__:/, '');
 
+            await this.readViewerComment(player.username, cleanComment);
+
             const replyRes = forceShark
               ? this.llm.generateLocalFallback(
                   { eventType: 'reject_shark', username: player.username, comment: cleanComment },
@@ -572,13 +692,16 @@ export class GameEngine {
                   username: player.username,
                   comment: cleanComment,
                 });
-            this.hud.showSpeechBubble(replyRes.speech_bubble);
 
             if (!replyRes.gate_open || replyRes.event_type === 'reject_shark') {
               rejectedToShark = true;
-              await this.runSharkRejection(player, replyRes.tts_voice_line);
+              await this.runSharkRejection(player, replyRes.speech_bubble);
             } else {
-              await this.tts.speak(replyRes.tts_voice_line);
+              await this.speakBubble(replyRes.speech_bubble, {
+                character: 'akamsi',
+                priority: 'normal',
+                maxQueueAgeMs: 30000,
+              });
             }
           } else {
             // AFK timeout or manual skip
@@ -588,13 +711,18 @@ export class GameEngine {
               eventType: 'afk_skip',
               username: player.username,
             });
-            this.hud.showSpeechBubble(afkRes.speech_bubble);
-            await this.tts.speak(afkRes.tts_voice_line);
+            await this.speakBubble(afkRes.speech_bubble, {
+              character: 'pak_tua',
+              emotion: 'dry',
+              priority: 'low',
+              maxQueueAgeMs: 20000,
+            });
           }
         }
 
         if (rejectedToShark) {
           this.playerQueue.shift();
+          this.forcedMysteryViewerIds = this.forcedMysteryViewerIds.filter((id) => id !== player.id);
           this.hud.hideSpeechBubble();
           this.syncSceneQueue();
           this.refreshHud();
@@ -621,7 +749,12 @@ export class GameEngine {
         // Roll fishing outcome respecting Luck & VIP boost (or Demo forced rarity)
         const forcedRarity = this.forcedRarityQueue.shift();
         let fish: FishItem;
-        if (forcedRarity) {
+        const mysteryViewerIndex = this.forcedMysteryViewerIds.indexOf(activePlayer.id);
+        if (mysteryViewerIndex >= 0 && this.settings.luck.mysteryPool.length > 0) {
+          this.forcedMysteryViewerIds.splice(mysteryViewerIndex, 1);
+          const pool = this.settings.luck.mysteryPool;
+          fish = pool[Math.floor(Math.random() * pool.length)];
+        } else if (forcedRarity) {
           const pool = this.settings.luck.fishPool[forcedRarity];
           fish = pool[Math.floor(Math.random() * pool.length)];
         } else {
@@ -642,8 +775,11 @@ export class GameEngine {
         // Reveal fish + show banner + confetti + TTS
         const reelPromise = this.scene.playReelAndReveal(activePlayer.id, fish);
         this.hud.showCatchCelebration(fish);
-        this.hud.showSpeechBubble(catchRes.speech_bubble);
-        const speakPromise = this.tts.speak(catchRes.tts_voice_line);
+        const speakPromise = this.speakBubble(catchRes.speech_bubble, {
+          character: fish.rarity === 'secret' ? 'announcer' : 'akamsi',
+          emotion: fish.rarity === 'secret' || fish.rarity === 'rare' ? 'excited' : 'neutral',
+          priority: fish.rarity === 'secret' ? 'critical' : 'high',
+        });
 
         if (fish.rarity === 'secret') {
           this.recordSecretCatch(fish.name, fish.emoji);
@@ -677,18 +813,56 @@ export class GameEngine {
     }
   }
 
-  private async runSharkRejection(player: ViewerProfile, voiceLine: string): Promise<void> {
+  private async readViewerComment(username: string, comment: string): Promise<void> {
+    const cleanComment = comment.trim();
+    if (!cleanComment) return;
+
+    this.hud.hideSpeechBubble();
+    this.hud.showViewerComment(username, cleanComment);
+    await this.tts.speak(cleanComment, {
+      character: 'viewer',
+      emotion: 'neutral',
+      priority: 'high',
+      maxQueueAgeMs: 30000,
+      preserveText: true,
+    });
+  }
+
+  private async speakBubble(text: string, options: TTSSpeakOptions = {}): Promise<void> {
+    const speechText = text.trim();
+    if (!speechText) {
+      this.hud.hideViewerComment();
+      return;
+    }
+
+    this.hud.hideViewerComment();
+    this.hud.showSpeechBubble(speechText);
+    await this.tts.speak(speechText, {
+      ...options,
+      preserveText: true,
+    });
+  }
+  private async runSharkRejection(player: ViewerProfile, speechText: string): Promise<void> {
     this.setPhase('REJECT_SHARK_ATTACK');
     this.hud.showEventBanner(`@${player.username} terlalu absurd! Dilempar ke hiu!`, 'shark', 4200);
     this.hud.showRejectionStamp(player.username);
     await Promise.all([
       this.scene.playSharkRejection(player.id),
-      this.tts.speak(voiceLine),
+      this.speakBubble(speechText, {
+        character: 'akamsi',
+        emotion: 'mischievous',
+        priority: 'critical',
+      }),
     ]);
     this.hud.hideCatchCelebration();
   }
 
   private waitForGateAction(expectedId: string): Promise<'comment' | 'vip_interrupt' | 'skip'> {
+    // A VIP interrupt takes precedence if it changed the front player while the prompt was speaking.
+    if (this.playerQueue[0]?.id !== expectedId) return Promise.resolve('vip_interrupt');
+    // Preserve a chat that arrived before the prompt TTS finished and before the wait began.
+    if (this.pendingCommentForFront !== null) return Promise.resolve('comment');
+
     return new Promise((resolve) => {
       const totalSec = Math.max(5, Math.min(60, this.settings.rhythm.afkTimeoutSec));
       let remaining = totalSec;

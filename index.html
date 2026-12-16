@@ -57,6 +57,26 @@
           </div>
         </header>
 
+        <!-- Right-side live gift guide: coin value -> queue priority / troll effect -->
+        <aside id="gift-tier-panel" class="gift-tier-panel" aria-label="Panduan gift dan efek troll">
+          <div class="gift-tier-heading">
+            <span class="gift-tier-kicker">🎁 PANDUAN GIFT LIVE</span>
+            <strong>SEMAKIN MAHAL,<br />SEMAKIN RUSUH!</strong>
+            <small>TOTAL KOIN GIFT</small>
+          </div>
+          <div id="gift-tier-list" class="gift-tier-list" aria-live="polite"></div>
+          <p class="gift-tier-footer">⚡ Koin dihitung termasuk jumlah streak gift.</p>
+        </aside>
+
+        <!-- Viewer comment shown and read before Akamsi replies -->
+        <div id="viewer-comment-wrap" class="viewer-comment-wrap hidden" aria-live="polite">
+          <div class="viewer-comment-card">
+            <span class="viewer-comment-label">💬 KOMENTAR PENONTON</span>
+            <strong id="viewer-comment-user" class="viewer-comment-user">@username</strong>
+            <p id="viewer-comment-text" class="viewer-comment-text"></p>
+          </div>
+        </div>
+
         <!-- Akamsi Speech Bubble (projected/anchored near Akamsi) -->
         <div id="akamsi-bubble-wrap" class="akamsi-bubble-wrap hidden">
           <div class="akamsi-bubble">
