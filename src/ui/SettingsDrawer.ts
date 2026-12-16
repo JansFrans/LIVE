@@ -741,6 +741,24 @@ export class SettingsDrawer {
       </div>
 
       <div class="panel-section">
+        <h3>📐 Posisi &amp; Ukuran Panduan Gift</h3>
+        <div class="form-grid">
+          <label class="field full-span">
+            <span>Posisi atas-bawah: <strong id="gift-panel-top-val">${this.settings.giftPanel.top}px</strong></span>
+            <input id="gift-panel-top" type="range" min="0" max="1650" step="10" value="${this.settings.giftPanel.top}" />
+          </label>
+          <label class="field full-span">
+            <span>Posisi kanan-kiri: <strong id="gift-panel-right-val">${this.settings.giftPanel.right}px</strong></span>
+            <input id="gift-panel-right" type="range" min="0" max="780" step="5" value="${this.settings.giftPanel.right}" />
+          </label>
+          <label class="field full-span">
+            <span>Ukuran panel: <strong id="gift-panel-scale-val">${this.settings.giftPanel.scale}%</strong></span>
+            <input id="gift-panel-scale" type="range" min="50" max="150" step="5" value="${this.settings.giftPanel.scale}" />
+          </label>
+        </div>
+      </div>
+
+      <div class="panel-section">
         <h3>🎭 Aturan Gift Pemicu Troll</h3>
         <p class="field-hint">Atur setiap troll secara terpisah. Total koin dihitung dari nilai gift dikali jumlah streak / pengulangan.</p>
         ${trollRulesHtml}
@@ -796,6 +814,24 @@ export class SettingsDrawer {
       this.settings.luck.vipBigDiamondThreshold = Math.max(1, Number((e.target as HTMLInputElement).value) || 50);
       this.persist();
     });
+
+    const bindGiftPanelSlider = (
+      inputId: string,
+      labelId: string,
+      setting: 'top' | 'right' | 'scale',
+      suffix: string
+    ): void => {
+      document.getElementById(inputId)?.addEventListener('input', (event) => {
+        const value = Number((event.target as HTMLInputElement).value);
+        this.settings.giftPanel[setting] = value;
+        document.getElementById(labelId)!.textContent = `${value}${suffix}`;
+        this.persist();
+      });
+    };
+
+    bindGiftPanelSlider('gift-panel-top', 'gift-panel-top-val', 'top', 'px');
+    bindGiftPanelSlider('gift-panel-right', 'gift-panel-right-val', 'right', 'px');
+    bindGiftPanelSlider('gift-panel-scale', 'gift-panel-scale-val', 'scale', '%');
 
     this.drawerBodyEl.querySelectorAll<HTMLInputElement>('.troll-enabled').forEach((input) => {
       input.addEventListener('change', () => {
@@ -1080,6 +1116,7 @@ export class SettingsDrawer {
           const parsed = JSON.parse(String(reader.result || '{}'));
           const def = createDefaultSettings();
           this.settings = {
+            giftPanel: { ...def.giftPanel, ...(parsed.giftPanel || {}) },
             llm: { ...def.llm, ...(parsed.llm || {}) },
             tts: {
               ...def.tts,
