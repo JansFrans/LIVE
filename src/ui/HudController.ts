@@ -68,6 +68,9 @@ export class HudController {
     const enabledCoinRules = rules
       .filter((rule) => rule.enabled && rule.triggerMode === 'coins' && Number(rule.minCoins) > 0)
       .sort((a, b) => Number(a.minCoins) - Number(b.minCoins));
+    const enabledGiftRules = rules
+      .filter((rule) => rule.enabled && rule.triggerMode === 'gift' && Number(rule.minCoins) > 0)
+      .sort((a, b) => Number(a.minCoins) - Number(b.minCoins));
     this.giftTierListEl.innerHTML = '';
 
     type TierRow = { range: string; emoji: string; name: string; className?: string };
@@ -125,6 +128,19 @@ export class HudController {
     };
 
     rows.forEach(appendRow);
+
+    enabledGiftRules.forEach((rule) => {
+      const giftName = (rule.keywords || '')
+        .split(/[;,\\n]+/)
+        .map((keyword) => keyword.trim())
+        .find(Boolean) || 'GIFT KHUSUS';
+      appendRow({
+        range: Math.max(1, Number(rule.minCoins)) + '+ KOIN',
+        emoji: rule.emoji,
+        name: giftName.toUpperCase() + ' → ' + rule.name,
+        className: 'gift-tier-row--gift',
+      });
+    });
   }
 
   public updateGiftTierPanelLayout(settings: GiftPanelSettings): void {
