@@ -7,17 +7,23 @@ import { HudController } from './ui/HudController';
 import { SettingsDrawer } from './ui/SettingsDrawer';
 import { GameControlBridge } from './controlBridge';
 
+function getOutputPixelRatio(): number {
+  // Keep the live render sharp on HiDPI displays without creating an excessive GPU buffer.
+  return Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+}
+
 function updateStageScale(): void {
+  const app = document.getElementById('app');
   const wrapper = document.getElementById('stage-wrapper');
   if (!wrapper) return;
-  const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+
+  const viewportWidth = app?.clientWidth || window.innerWidth;
+  const viewportHeight = app?.clientHeight || window.innerHeight;
+  const scale = Math.min(viewportWidth / 1080, viewportHeight / 1920);
   wrapper.style.transform = `scale(${scale})`;
 }
 
 function bootstrap(): void {
-  updateStageScale();
-  window.addEventListener('resize', updateStageScale);
-
   const settings = loadSettings();
   const stats = loadStats();
 
@@ -28,6 +34,16 @@ function bootstrap(): void {
     hud.updateProjections(nameplates, akamsiPos);
   });
   scene.setAnimationSpeed(settings.rhythm.animationSpeed);
+
+  const updateViewport = (): void => {
+    updateStageScale();
+    const pixelRatio = getOutputPixelRatio();
+    scene.setOutputPixelRatio(pixelRatio);
+    hud.setOutputPixelRatio(pixelRatio);
+  };
+  updateViewport();
+  window.addEventListener('resize', updateViewport);
+  window.visualViewport?.addEventListener('resize', updateViewport);
 
   let drawer: SettingsDrawer | null = null;
 
