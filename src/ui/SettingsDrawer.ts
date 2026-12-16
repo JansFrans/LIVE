@@ -81,6 +81,13 @@ export class SettingsDrawer {
     this.stateBadgeEl.textContent = state;
   }
 
+  // Allows the standalone Control Center to reuse this exact drawer UI while
+  // receiving the active game's settings through the local relay.
+  public setSettings(settings: AppSettings): void {
+    this.settings = settings;
+    this.render();
+  }
+
   public setWSStatus(status: WSStatus, detail?: string): void {
     this.wsStatus = status;
     if (detail) this.wsDetail = detail;
