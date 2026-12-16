@@ -1188,3 +1188,8 @@ body {
 .gift-tier-row--vip .gift-tier-effect {
   color: #fef3c7;
 }
+
+.gift-tier-row--gift {
+  border-color: rgba(192, 132, 252, 0.46);
+  background: rgba(76, 29, 149, 0.24);
+}
