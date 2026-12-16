@@ -167,6 +167,7 @@ export interface ViewerProfile {
   comment?: string;
   isVip?: boolean;
   isBigVip?: boolean;
+  isDummy?: boolean;
   chaosKind?: TrollType;
   giftName?: string;
   diamondValue?: number;
