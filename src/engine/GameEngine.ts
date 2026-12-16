@@ -62,6 +62,7 @@ export class GameEngine {
     this.scene = scene;
     this.hud = hud;
     this.hud.updateGiftTierPanel(this.settings.luck.trollRules);
+    this.hud.updateGiftTierPanelLayout(this.settings.giftPanel);
     this.onStateChange = onStateChange;
     this.onDemoChange = onDemoChange;
 
@@ -82,6 +83,7 @@ export class GameEngine {
   public updateSettings(next: AppSettings): void {
     this.settings = next;
     this.hud.updateGiftTierPanel(next.luck.trollRules);
+    this.hud.updateGiftTierPanelLayout(next.giftPanel);
     this.scene.setAnimationSpeed(next.rhythm.animationSpeed);
     this.refreshHud();
   }
