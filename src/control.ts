@@ -3,7 +3,7 @@ import { loadSettings, saveSettings } from './config/defaults';
 import { SettingsDrawer } from './ui/SettingsDrawer';
 import type { GameEngine } from './engine/GameEngine';
 import type { TikTokWSConnector } from './connectors/tiktokWs';
-import { AppSettings, IncomingLiveEvent, TTSSpeakOptions, TrollType, WSStatus } from './types';
+import type { AppSettings, IncomingLiveEvent, TTSSpeakOptions, TrollType, WSStatus } from './types';
 
 const events = new EventSource('/__mancing/control-events');
 
@@ -54,7 +54,7 @@ function loadAvailableVoices(): Promise<SpeechSynthesisVoice[]> {
     const onVoicesChanged = (): void => {
       if (synth.getVoices().length > 0) finish();
     };
-    const timer = window.setTimeout(finish, 1800);
+    let timer = window.setTimeout(finish, 1800);
     synth.addEventListener('voiceschanged', onVoicesChanged);
     synth.getVoices();
   });
