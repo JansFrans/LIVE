@@ -1,7 +1,7 @@
 import { saveSettings } from './config/defaults';
 import { TikTokWSConnector } from './connectors/tiktokWs';
 import { GameEngine } from './engine/GameEngine';
-import { AppSettings, TrollType } from './types';
+import { AppSettings, IncomingLiveEvent, TrollType, TTSSpeakOptions } from './types';
 
 type ControlMessage = {
   type: string;
@@ -150,6 +150,14 @@ export class GameControlBridge {
         return;
       }
 
+      case 'simulation:live-event': {
+        const event = payload.event as IncomingLiveEvent | undefined;
+        if (!event || !['chat', 'gift', 'like'].includes(event.type)) return;
+        this.engine.handleLiveEvent(event);
+        await this.publishState();
+        return;
+      }
+
       case 'simulation:start-demo':
         void this.engine.startDemo().finally(() => this.publishState());
         await this.publishState();
@@ -206,6 +214,16 @@ export class GameControlBridge {
       case 'tts:test': {
         const speech = String(payload.text || 'Tes suara Akamsi! Warga dermaga, siap mancing malam ini?');
         void this.engine.tts.speak(speech, { character: 'akamsi', priority: 'high' });
+        return;
+      }
+
+      case 'tts:speak': {
+        const speech = String(payload.text || '').trim();
+        if (!speech) return;
+        const options = payload.options && typeof payload.options === 'object'
+          ? payload.options as TTSSpeakOptions
+          : {};
+        void this.engine.tts.speak(speech, options);
         return;
       }
 
