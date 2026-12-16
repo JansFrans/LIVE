@@ -75,16 +75,24 @@ export class HudController {
 
     type TierRow = { range: string; emoji: string; name: string; className?: string };
     const rows: TierRow[] = [];
-    const firstThreshold = enabledCoinRules.length ? Math.max(1, Number(enabledCoinRules[0].minCoins)) : 1;
-    const vipCeiling = firstThreshold - 1;
-
-    if (vipCeiling >= 1) {
+    if (enabledCoinRules.length === 0) {
       rows.push({
-        range: vipCeiling === 1 ? '1 KOIN' : '1–' + vipCeiling + ' KOIN',
+        range: '1+ KOIN',
         emoji: '🎟️',
         name: 'POTONG ANTREAN · VVIP',
         className: 'gift-tier-row--vip',
       });
+    } else {
+      const firstThreshold = Math.max(1, Number(enabledCoinRules[0].minCoins));
+      const vipCeiling = firstThreshold - 1;
+      if (vipCeiling >= 1) {
+        rows.push({
+          range: vipCeiling === 1 ? '1 KOIN' : '1–' + vipCeiling + ' KOIN',
+          emoji: '🎟️',
+          name: 'POTONG ANTREAN · VVIP',
+          className: 'gift-tier-row--vip',
+        });
+      }
     }
 
     enabledCoinRules.forEach((rule, index) => {
