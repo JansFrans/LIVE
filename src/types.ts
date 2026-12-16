@@ -131,7 +131,14 @@ export interface RhythmSettings {
   initialBoatCount: number;
 }
 
+export interface GiftPanelSettings {
+  top: number;
+  right: number;
+  scale: number;
+}
+
 export interface AppSettings {
+  giftPanel: GiftPanelSettings;
   llm: LLMSettings;
   tts: TTSSettings;
   ws: WebSocketSettings;
