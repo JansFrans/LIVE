@@ -62,6 +62,12 @@ function localControlRelay() {
         const pathname = new URL(request.url || '/', 'http://localhost').pathname;
         const method = String(request.method || 'GET').toUpperCase();
 
+        if (method === 'GET' && pathname === '/control') {
+          request.url = '/control.html';
+          next();
+          return;
+        }
+
         if (method === 'GET' && pathname === '/__mancing/control-events') {
           addEventClient(response, controlClients, 'control-center');
           return;
@@ -138,5 +144,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsInlineLimit: 0,
+    rollupOptions: {
+      input: ['index.html', 'control.html'],
+    },
   },
 });
