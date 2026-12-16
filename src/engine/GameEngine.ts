@@ -42,6 +42,7 @@ export class GameEngine {
 
   private demoRunning = false;
   private demoAbortToken = 0;
+  private recentDummyComments: string[] = [];
   private forcedRarityQueue: FishRarity[] = [];
   private forcedMysteryViewerIds: string[] = [];
 
@@ -388,7 +389,14 @@ export class GameEngine {
       'Bang, antreannya panjang juga. Ikan lagi buka lowongan?',
       'Aku datang bawa hoki, tolong jangan diusir hiu 😭',
     ];
-    return comments[Math.floor(Math.random() * comments.length)];
+    const availableComments = comments.filter(
+      (comment) => !this.recentDummyComments.includes(comment)
+    );
+    const pool = availableComments.length > 0 ? availableComments : comments;
+    const chosenComment = pool[Math.floor(Math.random() * pool.length)];
+    this.recentDummyComments.push(chosenComment);
+    if (this.recentDummyComments.length > 8) this.recentDummyComments.shift();
+    return chosenComment;
   }
 
   public handleLiveEvent(ev: IncomingLiveEvent): void {
