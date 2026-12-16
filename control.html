@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#081426" />
+  <title>MANCING MALAM — Control Center</title>
+</head>
+<body>
+  <div id="control-app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">MANCING MALAM / REMOTE DASHBOARD</div>
+        <h1>Control Center</h1>
+        <p class="subhead">Atur game LIVE dari Chrome tanpa membuka instance game kedua.</p>
+      </div>
+      <div class="top-actions">
+        <span id="game-status" class="status-pill status-offline"><i></i> GAME OFFLINE</span>
+        <a class="open-game" href="/">Buka Game ↗</a>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="status-strip">
+        <div><span class="status-label">Status game</span><strong id="phase-value">Menunggu game…</strong></div>
+        <div><span class="status-label">Antrean</span><strong id="queue-value">—</strong></div>
+        <div><span class="status-label">TikFinity</span><strong id="ws-value">—</strong></div>
+        <div><span class="status-label">Demo</span><strong id="demo-value">Tidak aktif</strong></div>
+        <p id="connection-hint">Buka sumber game di LIVE Studio menggunakan hostname localtest.me agar terhubung ke Control Center ini.</p>
+      </section>
+
+      <div class="layout-grid">
+        <section class="card">
+          <div class="card-heading"><span class="card-icon">🔌</span><div><h2>Koneksi TikFinity</h2><p>WebSocket hanya dijalankan oleh game utama.</p></div></div>
+          <label class="field"><span>WebSocket URL</span><input id="ws-url" type="text" /></label>
+          <label class="check-field"><input id="ws-auto" type="checkbox" /><span>Auto-connect saat game dibuka</span></label>
+          <div class="button-row">
+            <button id="ws-connect" class="btn btn-primary">Connect</button>
+            <button id="ws-disconnect" class="btn btn-muted">Disconnect</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-heading"><span class="card-icon">🧠</span><div><h2>AI / LLM Akamsi</h2><p>Atur provider, model, prompt, dan API key.</p></div></div>
+          <div class="two-col">
+            <label class="field"><span>Provider</span><select id="llm-preset">
+              <option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama lokal</option><option value="custom">Custom</option>
+            </select></label>
+            <label class="field"><span>Nama model</span><input id="llm-model" type="text" /></label>
+          </div>
+          <label class="field"><span>Base URL</span><input id="llm-base-url" type="url" /></label>
+          <label class="field"><span>API Key</span><input id="llm-api-key" type="password" autocomplete="off" /></label>
+          <label class="field"><span>Temperature <b id="llm-temp-label"></b></span><input id="llm-temp" type="range" min="0" max="1.5" step="0.05" /></label>
+          <label class="field"><span>System Prompt</span><textarea id="llm-prompt" rows="5"></textarea></label>
+          <div class="button-row"><button id="llm-test" class="btn btn-muted">🧪 Test koneksi AI</button><span id="llm-result" class="inline-result"></span></div>
+        </section>
+
+        <section class="card">
+          <div class="card-heading"><span class="card-icon">🔊</span><div><h2>Suara / TTS</h2><p>Pengaturan suara diproses di halaman game LIVE.</p></div></div>
+          <label class="field"><span>Mode TTS</span><select id="tts-mode"><option value="browser">Browser Web Speech API</option><option value="custom_api">Custom HTTP TTS API</option></select></label>
+          <label class="field"><span>Endpoint TTS</span><input id="tts-endpoint" type="url" /></label>
+          <label class="field"><span>API Key TTS</span><input id="tts-api-key" type="password" autocomplete="off" /></label>
+          <div class="two-col">
+            <label class="field"><span>Model TTS</span><input id="tts-model" type="text" /></label>
+            <label class="field"><span>Voice ID</span><input id="tts-voice-id" type="text" /></label>
+          </div>
+          <label class="field"><span>Volume <b id="tts-vol-label"></b></span><input id="tts-vol" type="range" min="0" max="1" step="0.05" /></label>
+          <div class="two-col">
+            <label class="field"><span>Kecepatan <b id="tts-rate-label"></b></span><input id="tts-rate" type="range" min="0.6" max="1.6" step="0.05" /></label>
+            <label class="field"><span>Pitch <b id="tts-pitch-label"></b></span><input id="tts-pitch" type="range" min="0.6" max="1.6" step="0.05" /></label>
+          </div>
+          <div class="button-row"><button id="tts-test" class="btn btn-muted">🔈 Tes suara Akamsi</button></div>
+        </section>
+
+        <section class="card">
+          <div class="card-heading"><span class="card-icon">🎭</span><div><h2>Perilaku Akamsi & Game</h2><p>Atur karakter dan ritme interaksi.</p></div></div>
+          <label class="field"><span>Gaya komedi</span><select id="absurdity">
+            <option value="1">Ramah & Sopan</option><option value="2">Santai Tongkrongan</option><option value="3">Tengil & Roasting</option><option value="4">Absurd & Nyeleneh</option>
+          </select></label>
+          <label class="field"><span>Waktu tunggu jawaban <b id="afk-label"></b></span><input id="afk-time" type="range" min="5" max="60" step="1" /></label>
+          <label class="field"><span>Kecepatan animasi <b id="speed-label"></b></span><input id="animation-speed" type="range" min="0.5" max="2" step="0.1" /></label>
+          <label class="field"><span>Peluang tolakan hiu <b id="shark-label"></b></span><input id="shark-chance" type="range" min="0" max="100" step="5" /></label>
+          <div class="two-col">
+            <label class="field"><span>Offset antrean awal</span><input id="initial-queue" type="number" min="0" max="9999" /></label>
+            <label class="field"><span>Perahu awal</span><input id="initial-boats" type="number" min="0" max="9999" /></label>
+          </div>
+          <button id="save-counters" class="btn btn-muted">Terapkan counter awal</button>
+        </section>
+
+        <section class="card">
+          <div class="card-heading"><span class="card-icon">📐</span><div><h2>Panel Gift di Game</h2><p>Atur posisi dan ukuran overlay kanan secara langsung.</p></div></div>
+          <label class="field"><span>Posisi atas-bawah <b id="gift-top-label"></b></span><input id="gift-top" type="range" min="0" max="1650" step="10" /></label>
+          <label class="field"><span>Posisi kanan-kiri <b id="gift-right-label"></b></span><input id="gift-right" type="range" min="0" max="780" step="5" /></label>
+          <label class="field"><span>Ukuran panel <b id="gift-scale-label"></b></span><input id="gift-scale" type="range" min="50" max="150" step="5" /></label>
+        </section>
+
+        <section class="card">
+          <div class="card-heading"><span class="card-icon">🎣</span><div><h2>Keberuntungan & Mystery</h2><p>Atur peluang hasil pancingan.</p></div></div>
+          <label class="field"><span>Peluang Zonk <b id="zonk-label"></b></span><input id="rate-zonk" type="range" min="0" max="90" step="1" /></label>
+          <label class="field"><span>Peluang Common <b id="common-label"></b></span><input id="rate-common" type="range" min="0" max="100" step="1" /></label>
+          <label class="field"><span>Peluang Rare <b id="rare-label"></b></span><input id="rate-rare" type="range" min="0" max="80" step="1" /></label>
+          <label class="field"><span>Peluang Secret <b id="secret-label"></b></span><input id="rate-secret" type="range" min="0" max="60" step="1" /></label>
+          <label class="field"><span>Bonus hoki VIP <b id="vip-boost-label"></b></span><input id="vip-boost" type="range" min="0" max="70" step="5" /></label>
+          <label class="field"><span>Ambang VIP besar (koin)</span><input id="vip-threshold" type="number" min="1" max="10000" /></label>
+          <label class="field"><span>Peluang Mystery Fishing <b id="mystery-label"></b></span><input id="mystery-chance" type="range" min="0" max="50" step="1" /></label>
+        </section>
+
+        <section class="card card-wide">
+          <div class="card-heading"><span class="card-icon">🎁</span><div><h2>Aturan Gift Pemicu Troll</h2><p>Perubahan di sini langsung mengubah pemicu troll dan daftar tier pada layar LIVE.</p></div></div>
+          <div id="troll-rules" class="troll-grid"></div>
+        </section>
+
+        <section class="card card-wide">
+          <div class="card-heading"><span class="card-icon">🎮</span><div><h2>Simulator & Dummy</h2><p>Aksi ini dijalankan langsung oleh game yang sedang ditayangkan.</p></div></div>
+          <div class="sim-grid">
+            <div class="sim-box">
+              <h3>Dummy penonton</h3>
+              <label class="field"><span>Jumlah dummy</span><input id="dummy-count" type="number" min="1" max="40" value="5" /></label>
+              <button id="add-dummy" class="btn btn-primary">+ Tambah dummy (auto komen)</button>
+              <p class="help">Dummy akan berbicara saat dipanggil Akamsi. Mereka simulasi hiburan, bukan penonton TikTok sungguhan.</p>
+            </div>
+            <div class="sim-box">
+              <h3>Simulasi komentar</h3>
+              <label class="field"><span>Username</span><input id="sim-username" type="text" value="control_tester" /></label>
+              <label class="field"><span>Komentar</span><input id="sim-comment" type="text" value="Bang, malam ini ada ikan secret nggak?" /></label>
+              <button id="send-chat" class="btn btn-muted">Kirim komentar tes</button>
+            </div>
+            <div class="sim-box">
+              <h3>Test troll</h3>
+              <label class="field"><span>Pilih efek troll</span><select id="test-troll-kind">
+                <option value="meteor">Hujan Meteor</option><option value="akamsi_prank">Akamsi Kena Prank</option><option value="wave">Ombak Tsunami</option><option value="lightning">Petir Zeus</option><option value="dock_trap">Jebakan Dermaga</option><option value="ufo">Penculikan UFO</option><option value="zombie_fish">Invasi Ikan Zombie</option><option value="mutation">Kutukan Mutasi</option><option value="shark_frenzy">Pesta Hiu</option><option value="tornado">Tornado</option>
+              </select></label>
+              <button id="test-troll" class="btn btn-danger">Jalankan efek troll</button>
+            </div>
+            <div class="sim-box">
+              <h3>Test fitur lain</h3>
+              <div class="button-row vertical">
+                <button id="test-mystery" class="btn btn-muted">🎁 Test Mystery Fishing</button>
+                <button id="test-shark" class="btn btn-muted">🦈 Test Tolakan Hiu</button>
+                <button id="skip-afk" class="btn btn-muted">⏭️ Skip AFK</button>
+              </div>
+            </div>
+          </div>
+          <div class="button-row action-bar">
+            <button id="demo-start" class="btn btn-primary">▶ Jalankan Demo</button>
+            <button id="demo-stop" class="btn btn-muted">■ Hentikan Demo</button>
+            <button id="reset-game" class="btn btn-danger">Reset antrean & counter</button>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer-note">
+        <span id="save-status">Pengaturan lokal siap.</span>
+        <span>Gunakan hostname yang sama: <code>localtest.me:5173</code> untuk game dan Control Center.</span>
+      </footer>
+    </main>
+  </div>
+  <script type="module" src="/src/control.ts"></script>
+</body>
+</html>
