@@ -355,9 +355,40 @@ export class GameEngine {
       this.enqueueViewer({
         username: `${base}_${suffix}`,
         nickname: base,
+        isDummy: true,
       });
     }
     this.ensureLoopRunning();
+  }
+
+  private generateDummyComment(): string {
+    const comments = [
+      'Bang, malam ini ada ikan secret nggak?',
+      'Akamsi, kalau dapat sandal bisa ditukar umpan?',
+      'Aku baru join, cara ikut mancing gimana?',
+      'Semoga malam ini dapat naga laut wkwk!',
+      'Kok lautnya gelap banget, ikannya tidur?',
+      'Bang, spot kiri katanya lebih gacor ya?',
+      'Yang sudah dapat secret jangan sombong dong 😭',
+      'Aku bawa umpan rasa mi instan, aman nggak?',
+      'Wkwk Akamsi mukanya serius banget jagain gerbang.',
+      'Kalau dapat hiu, aku dapat perahu gratis?',
+      'Ayo warga dermaga, semoga hoki semua! 🎣',
+      'Dari tadi lihat live, akhirnya berani ikut antre.',
+      'Bang, ikan lele di sini bisa sebesar hiu?',
+      'Jangan lupa istirahat Akamsi, jangan galak terus.',
+      'Waduh, bayangan di laut itu ikan apa?',
+      'Aku tebak nanti dapat peti harta karun!',
+      'Mancing malam biar ikannya nggak silau ya bang?',
+      'Kalau zonk dapat sandal, siapa pemilik pasangannya?',
+      'Gas warga dermaga! Semoga kita dapat ikan langka!',
+      'Akamsi, aku sudah siap joran dari tadi.',
+      'Ada yang pernah dapat ikan zombie di sini?',
+      'Wkwkwk, kalau dapat kelapa bisa dibuat es nggak?',
+      'Bang, antreannya panjang juga. Ikan lagi buka lowongan?',
+      'Aku datang bawa hoki, tolong jangan diusir hiu 😭',
+    ];
+    return comments[Math.floor(Math.random() * comments.length)];
   }
 
   public handleLiveEvent(ev: IncomingLiveEvent): void {
@@ -487,6 +518,7 @@ export class GameEngine {
     nickname: string;
     avatarUrl?: string;
     comment?: string;
+    isDummy?: boolean;
   }): ViewerProfile {
     const profile: ViewerProfile = {
       id: `v_${this.idCounter++}`,
@@ -494,6 +526,7 @@ export class GameEngine {
       nickname: input.nickname,
       avatarUrl: input.avatarUrl,
       comment: input.comment,
+      isDummy: input.isDummy,
       joinedAt: Date.now(),
     };
     this.playerQueue.push(profile);
@@ -667,7 +700,8 @@ export class GameEngine {
             maxQueueAgeMs: 18000,
           });
 
-          const outcome = await this.waitForGateAction(player.id);
+          const dummyComment = player.isDummy ? this.generateDummyComment() : undefined;
+          const outcome = await this.waitForGateAction(player.id, dummyComment);
           this.hud.setAfkCountdown(null);
           this.currentTurnUserId = null;
 
@@ -859,7 +893,10 @@ export class GameEngine {
     this.hud.hideCatchCelebration();
   }
 
-  private waitForGateAction(expectedId: string): Promise<'comment' | 'vip_interrupt' | 'skip'> {
+  private waitForGateAction(
+    expectedId: string,
+    dummyComment?: string
+  ): Promise<'comment' | 'vip_interrupt' | 'skip'> {
     // A VIP interrupt takes precedence if it changed the front player while the prompt was speaking.
     if (this.playerQueue[0]?.id !== expectedId) return Promise.resolve('vip_interrupt');
     // Preserve a chat that arrived before the prompt TTS finished and before the wait began.
@@ -871,10 +908,15 @@ export class GameEngine {
       this.hud.setAfkCountdown(remaining);
 
       let settled = false;
+      let dummyReplyTimer: number | null = null;
       const finish = (reason: 'comment' | 'vip_interrupt' | 'skip') => {
         if (settled) return;
         settled = true;
         window.clearInterval(tick);
+        if (dummyReplyTimer !== null) {
+          window.clearTimeout(dummyReplyTimer);
+          dummyReplyTimer = null;
+        }
         if (this.currentTurnResolve === finish) {
           this.currentTurnResolve = null;
         }
@@ -894,6 +936,26 @@ export class GameEngine {
           finish('skip');
         }
       }, 1000);
+
+      // Simulated viewers wait a little after Akamsi's question, then comment naturally.
+      // The timer is cancelled automatically if a real event interrupts the gate.
+      if (dummyComment) {
+        const replyDelay = 1500 + Math.random() * 2500;
+        dummyReplyTimer = window.setTimeout(() => {
+          if (
+            this.currentTurnUserId !== expectedId ||
+            this.playerQueue[0]?.id !== expectedId
+          ) {
+            return;
+          }
+
+          const frontViewer = this.playerQueue[0];
+          if (!frontViewer) return;
+          frontViewer.comment = dummyComment;
+          this.pendingCommentForFront = dummyComment;
+          finish('comment');
+        }, replyDelay);
+      }
     });
   }
 
