@@ -1097,3 +1097,156 @@ body {
   font-weight: 700;
   color: #fde047;
 }
+
+
+/* =====================================================================
+   LIVE GIFT TIER PANEL (right side of the vertical stream stage)
+   ===================================================================== */
+.gift-tier-panel {
+  position: absolute;
+  top: 520px;
+  right: 26px;
+  z-index: 29;
+  width: 302px;
+  padding: 17px 15px 13px;
+  border: 2px solid rgba(96, 165, 250, 0.62);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.23), transparent 42%),
+    linear-gradient(155deg, rgba(7, 22, 48, 0.96), rgba(8, 14, 31, 0.91));
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.5),
+    inset 0 0 22px rgba(59, 130, 246, 0.1);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+.gift-tier-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.gift-tier-kicker {
+  color: #7dd3fc;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.gift-tier-heading strong {
+  color: #fef08a;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: 0.35px;
+  text-shadow: 0 3px 0 rgba(120, 53, 15, 0.7), 0 5px 14px rgba(0, 0, 0, 0.55);
+}
+
+.gift-tier-heading small {
+  margin-top: 3px;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.gift-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gift-tier-row {
+  min-height: 42px;
+  display: grid;
+  grid-template-columns: 91px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 7px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  background: rgba(15, 30, 57, 0.78);
+}
+
+.gift-tier-range {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 29px;
+  padding: 3px 4px;
+  border-radius: 7px;
+  background: rgba(37, 99, 235, 0.22);
+  color: #bae6fd;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.gift-tier-effect {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.gift-tier-emoji {
+  flex: 0 0 auto;
+  font-size: 19px;
+}
+
+.gift-tier-name {
+  min-width: 0;
+}
+
+.gift-tier-row--vip {
+  border-color: rgba(250, 204, 21, 0.62);
+  background: linear-gradient(100deg, rgba(120, 83, 13, 0.42), rgba(15, 30, 57, 0.82));
+}
+
+.gift-tier-row--vip .gift-tier-range {
+  background: rgba(202, 138, 4, 0.28);
+  color: #fde68a;
+}
+
+.gift-tier-row--vip .gift-tier-effect {
+  color: #fef3c7;
+}
+
+.gift-tier-row--gift {
+  border-color: rgba(192, 132, 252, 0.42);
+  background: rgba(76, 29, 149, 0.25);
+}
+
+.gift-tier-extra-label {
+  padding: 7px 2px 1px;
+  color: #d8b4fe;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.gift-tier-footer {
+  margin-top: 10px;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
