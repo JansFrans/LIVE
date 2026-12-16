@@ -5,6 +5,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // Let TikTok LIVE Studio load the local app through a loopback hostname alias.
+    allowedHosts: ['localtest.me'],
   },
   build: {
     outDir: 'dist',
