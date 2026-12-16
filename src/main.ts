@@ -5,6 +5,7 @@ import { GameEngine } from './engine/GameEngine';
 import { MancingScene } from './scene/MancingScene';
 import { HudController } from './ui/HudController';
 import { SettingsDrawer } from './ui/SettingsDrawer';
+import { GameControlBridge } from './controlBridge';
 
 function updateStageScale(): void {
   const wrapper = document.getElementById('stage-wrapper');
@@ -72,6 +73,11 @@ function bootstrap(): void {
   );
 
   drawer = new SettingsDrawer(settings, engine, ws);
+
+  // Only the game page owns TikFinity, Three.js and TTS. The separate Control Center
+  // sends commands to this single live instance through a same-origin BroadcastChannel.
+  const controlBridge = new GameControlBridge(engine, ws);
+  window.addEventListener('pagehide', () => controlBridge.destroy(), { once: true });
 
   // Corner Hide UI Toggle (for 100% clean OBS capture)
   const cornerControls = document.getElementById('corner-controls')!;
