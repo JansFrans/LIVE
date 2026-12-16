@@ -7,6 +7,7 @@ import {
   LLMProviderPreset,
   SecretStats,
   TrollRule,
+  TrollType,
 } from '../types';
 
 export const SETTINGS_STORAGE_KEY = 'mancing_malam_settings_v1';
@@ -183,7 +184,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     description: 'Meteor jatuh dari langit meledak & mengguncang antrean!',
     enabled: true,
     triggerMode: 'coins',
-    minCoins: 25,
+    minCoins: 10,
     keywords: 'meteor, api, fire, bintang',
   },
   {
@@ -223,7 +224,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     description: 'Kawanan hiu melompat menyantap 1–3 penonton di antrean!',
     enabled: true,
     triggerMode: 'coins',
-    minCoins: 160,
+    minCoins: 500,
     keywords: 'hiu, shark, megalodon',
   },
   {
@@ -233,7 +234,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     description: 'Tornado raksasa menerbangkan SEMUA antrean ke laut!',
     enabled: true,
     triggerMode: 'coins',
-    minCoins: 250,
+    minCoins: 1000,
     keywords: 'tornado, badai, singa, lion, universe',
   },
   {
@@ -243,7 +244,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     description: 'Penonton berubah bentuk, membesar, mengecil, dan berputar seperti karakter bug!',
     enabled: true,
     triggerMode: 'coins',
-    minCoins: 180,
+    minCoins: 200,
     keywords: 'mutation, mutate, mutasi, alien',
   },
   {
@@ -277,6 +278,21 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
     keywords: 'zombie, undead, ikan zombie, monster',
   },
 ];
+
+// Values from the previous bundled defaults. Existing custom thresholds are preserved;
+// untouched defaults are migrated to the updated public gift tiers.
+const LEGACY_DEFAULT_TROLL_MIN_COINS: Record<TrollType, number> = {
+  meteor: 25,
+  wave: 50,
+  lightning: 80,
+  ufo: 120,
+  shark_frenzy: 160,
+  tornado: 250,
+  mutation: 180,
+  akamsi_prank: 30,
+  dock_trap: 100,
+  zombie_fish: 140,
+};
 
 export function matchTrollRule(
   giftName: string,
@@ -442,7 +458,12 @@ export function loadSettings(): AppSettings {
         trollRules: Array.isArray(parsed.luck?.trollRules) && parsed.luck.trollRules.length
           ? def.luck.trollRules.map((defRule) => {
               const saved = parsed.luck.trollRules.find((r: TrollRule) => r.id === defRule.id);
-              return saved ? { ...defRule, ...saved } : defRule;
+              if (!saved) return defRule;
+              const merged = { ...defRule, ...saved };
+              if (Number(saved.minCoins) === LEGACY_DEFAULT_TROLL_MIN_COINS[defRule.id]) {
+                merged.minCoins = defRule.minCoins;
+              }
+              return merged;
             })
           : def.luck.trollRules,
         fishPool: {
