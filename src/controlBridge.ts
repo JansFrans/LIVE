@@ -3,8 +3,6 @@ import { TikTokWSConnector } from './connectors/tiktokWs';
 import { GameEngine } from './engine/GameEngine';
 import { AppSettings, TrollType } from './types';
 
-const CHANNEL_NAME = 'mancing-malam-control';
-
 type ControlMessage = {
   type: string;
   payload?: Record<string, unknown>;
@@ -24,43 +22,62 @@ function isAppSettings(value: unknown): value is AppSettings {
 }
 
 export class GameControlBridge {
-  private channel: BroadcastChannel | null = null;
+  private events: EventSource | null = null;
   private publishTimer: number | null = null;
 
   constructor(
     private engine: GameEngine,
     private ws: TikTokWSConnector
   ) {
-    if (typeof BroadcastChannel === 'undefined') {
-      console.warn('[GameControlBridge] BroadcastChannel tidak tersedia.');
-      return;
-    }
-
-    this.channel = new BroadcastChannel(CHANNEL_NAME);
-    this.channel.onmessage = (event: MessageEvent<ControlMessage>) => {
-      void this.handleMessage(event.data);
+    // HTTP/SSE bridge works even when Chrome and TikTok LIVE Studio use
+    // separate browser processes or profiles.
+    this.events = new EventSource('/__mancing/game-events');
+    this.events.onmessage = (event: MessageEvent<string>) => {
+      try {
+        const message = JSON.parse(event.data) as ControlMessage;
+        void this.handleMessage(message);
+      } catch (error) {
+        console.warn('[GameControlBridge] Perintah remote tidak valid:', error);
+      }
+    };
+    this.events.onerror = () => {
+      console.warn('[GameControlBridge] Sambungan Control Center sedang mencoba ulang.');
     };
 
     this.publishState();
     this.publishTimer = window.setInterval(() => this.publishState(), 1000);
   }
 
-  public publishState(): void {
-    if (!this.channel) return;
-
+  public async publishState(): Promise<void> {
     const state = this.engine.getControlState();
-    this.channel.postMessage({
-      type: 'game:state',
-      payload: {
-        ...state,
-        wsStatus: this.ws.getStatus(),
-        timestamp: Date.now(),
-      },
-    });
+    try {
+      await fetch('/__mancing/game-state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'game:state',
+          payload: {
+            ...state,
+            wsStatus: this.ws.getStatus(),
+            timestamp: Date.now(),
+          },
+        }),
+      });
+    } catch (error) {
+      console.warn('[GameControlBridge] Gagal mengirim status ke Control Center:', error);
+    }
   }
 
-  private sendResult(type: string, payload: Record<string, unknown>): void {
-    this.channel?.postMessage({ type, payload });
+  private async sendResult(type: string, payload: Record<string, unknown>): Promise<void> {
+    try {
+      await fetch('/__mancing/game-state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, payload }),
+      });
+    } catch (error) {
+      console.warn('[GameControlBridge] Gagal mengirim hasil aksi remote:', error);
+    }
   }
 
   private async handleMessage(message: ControlMessage): Promise<void> {
@@ -68,15 +85,10 @@ export class GameControlBridge {
     const payload = message.payload || {};
 
     switch (message.type) {
-      case 'control:hello':
-      case 'control:request-state':
-        this.publishState();
-        return;
-
       case 'settings:update': {
         const next = payload.settings;
         if (!isAppSettings(next)) {
-          this.sendResult('game:action-result', {
+          await this.sendResult('game:action-result', {
             action: 'settings:update',
             ok: false,
             message: 'Format pengaturan tidak valid.',
@@ -96,8 +108,8 @@ export class GameControlBridge {
           this.ws.connect(next.ws.url);
         }
 
-        this.publishState();
-        this.sendResult('game:action-result', {
+        await this.publishState();
+        await this.sendResult('game:action-result', {
           action: 'settings:update',
           ok: true,
           message: 'Pengaturan berhasil diterapkan ke game LIVE.',
@@ -108,19 +120,19 @@ export class GameControlBridge {
       case 'ws:connect': {
         const url = String(payload.url || this.engine.getControlState().settings.ws.url);
         this.ws.connect(url);
-        this.publishState();
+        await this.publishState();
         return;
       }
 
       case 'ws:disconnect':
         this.ws.disconnect();
-        this.publishState();
+        await this.publishState();
         return;
 
       case 'simulation:add-dummy': {
         const count = Math.max(1, Math.min(40, Math.floor(Number(payload.count) || 5)));
         this.engine.addDummyViewers(count);
-        this.publishState();
+        await this.publishState();
         return;
       }
 
@@ -134,18 +146,18 @@ export class GameControlBridge {
           nickname: username,
           comment,
         });
-        this.publishState();
+        await this.publishState();
         return;
       }
 
       case 'simulation:start-demo':
         void this.engine.startDemo().finally(() => this.publishState());
-        this.publishState();
+        await this.publishState();
         return;
 
       case 'simulation:stop-demo':
         this.engine.stopDemo();
-        this.publishState();
+        await this.publishState();
         return;
 
       case 'simulation:test-troll': {
@@ -156,13 +168,13 @@ export class GameControlBridge {
         const kind = String(payload.kind || '') as TrollType;
         if (!allowed.includes(kind)) return;
         this.engine.triggerTrollGiftTest(kind, String(payload.username || 'control_tester'));
-        this.publishState();
+        await this.publishState();
         return;
       }
 
       case 'simulation:test-mystery':
         this.engine.triggerMysteryFishingTest(String(payload.username || 'mystery_hunter'));
-        this.publishState();
+        await this.publishState();
         return;
 
       case 'simulation:test-shark':
@@ -170,36 +182,36 @@ export class GameControlBridge {
           String(payload.username || 'bocil_aneh'),
           String(payload.comment || 'asdfghjkl alien kesurupan lele!')
         );
-        this.publishState();
+        await this.publishState();
         return;
 
       case 'simulation:skip-afk':
         this.engine.forceSkipAfk();
-        this.publishState();
+        await this.publishState();
         return;
 
       case 'simulation:reset':
         this.engine.resetAll();
-        this.publishState();
+        await this.publishState();
         return;
 
       case 'simulation:counters': {
         const queue = Math.max(0, Math.floor(Number(payload.queue) || 0));
         const boats = Math.max(0, Math.floor(Number(payload.boats) || 0));
         this.engine.setInitialCounters(queue, boats);
-        this.publishState();
+        await this.publishState();
         return;
       }
 
       case 'tts:test': {
-        const text = String(payload.text || 'Tes suara Akamsi! Warga dermaga, siap mancing malam ini?');
-        void this.engine.tts.speak(text, { character: 'akamsi', priority: 'high' });
+        const speech = String(payload.text || 'Tes suara Akamsi! Warga dermaga, siap mancing malam ini?');
+        void this.engine.tts.speak(speech, { character: 'akamsi', priority: 'high' });
         return;
       }
 
       case 'llm:test': {
         const result = await this.engine.llm.testConnection();
-        this.sendResult('game:llm-test-result', result);
+        await this.sendResult('game:llm-test-result', result);
         return;
       }
     }
@@ -210,7 +222,7 @@ export class GameControlBridge {
       window.clearInterval(this.publishTimer);
       this.publishTimer = null;
     }
-    this.channel?.close();
-    this.channel = null;
+    this.events?.close();
+    this.events = null;
   }
 }
