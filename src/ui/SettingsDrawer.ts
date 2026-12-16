@@ -3,6 +3,7 @@ import {
   createDefaultSettings,
   DEFAULT_FISH_POOL,
   DEFAULT_MYSTERY_POOL,
+  LEGACY_DEFAULT_TROLL_MIN_COINS,
   normalizeRates,
   PROVIDER_PRESETS,
   saveSettings,
@@ -1099,7 +1100,12 @@ export class SettingsDrawer {
               trollRules: Array.isArray(parsed.luck?.trollRules) && parsed.luck.trollRules.length
                 ? def.luck.trollRules.map((defaultRule) => {
                     const savedRule = parsed.luck.trollRules.find((rule: { id: string }) => rule.id === defaultRule.id);
-                    return savedRule ? { ...defaultRule, ...savedRule } : defaultRule;
+                    if (!savedRule) return defaultRule;
+                    const merged = { ...defaultRule, ...savedRule };
+                    if (Number(savedRule.minCoins) === LEGACY_DEFAULT_TROLL_MIN_COINS[defaultRule.id]) {
+                      merged.minCoins = defaultRule.minCoins;
+                    }
+                    return merged;
                   })
                 : def.luck.trollRules,
               fishPool: {
