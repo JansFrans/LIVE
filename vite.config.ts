@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 function localControlRelay() {
   const controlClients = new Set<any>();
   const gameClients = new Set<any>();
+  let latestSettingsMessage: unknown = null;
 
   const sendEvent = (response: any, message: unknown): void => {
     if (response.destroyed || response.writableEnded) return;
@@ -75,6 +76,7 @@ function localControlRelay() {
 
         if (method === 'GET' && pathname === '/__mancing/game-events') {
           addEventClient(response, gameClients, 'game');
+          if (latestSettingsMessage) sendEvent(response, latestSettingsMessage);
           return;
         }
 
@@ -85,6 +87,7 @@ function localControlRelay() {
               response.end(JSON.stringify({ ok: false }));
               return;
             }
+            if (message.type === 'settings:update') latestSettingsMessage = message;
             broadcast(gameClients, message);
             response.statusCode = 202;
             response.setHeader('Content-Type', 'application/json');
