@@ -81,6 +81,20 @@ export class GameEngine {
     return this.phase;
   }
 
+  public getControlState(): {
+    settings: AppSettings;
+    phase: GamePhase;
+    queueCount: number;
+    demoRunning: boolean;
+  } {
+    return {
+      settings: this.settings,
+      phase: this.phase,
+      queueCount: this.playerQueue.length,
+      demoRunning: this.demoRunning,
+    };
+  }
+
   public updateSettings(next: AppSettings): void {
     this.settings = next;
     this.hud.updateGiftTierPanel(next.luck.trollRules);
