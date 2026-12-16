@@ -281,7 +281,7 @@ export const DEFAULT_TROLL_RULES: TrollRule[] = [
 
 // Values from the previous bundled defaults. Existing custom thresholds are preserved;
 // untouched defaults are migrated to the updated public gift tiers.
-const LEGACY_DEFAULT_TROLL_MIN_COINS: Record<TrollType, number> = {
+export const LEGACY_DEFAULT_TROLL_MIN_COINS: Record<TrollType, number> = {
   meteor: 25,
   wave: 50,
   lightning: 80,
