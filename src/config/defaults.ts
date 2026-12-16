@@ -325,6 +325,11 @@ export function matchTrollRule(
 
 export function createDefaultSettings(): AppSettings {
   return {
+    giftPanel: {
+      top: 520,
+      right: 26,
+      scale: 100,
+    },
     llm: {
       preset: 'gemini',
       baseUrl: PROVIDER_PRESETS.gemini.baseUrl,
@@ -438,6 +443,7 @@ export function loadSettings(): AppSettings {
     if (!raw) return def;
     const parsed = JSON.parse(raw);
     return {
+      giftPanel: { ...def.giftPanel, ...(parsed.giftPanel || {}) },
       llm: { ...def.llm, ...(parsed.llm || {}) },
       tts: {
         ...def.tts,
